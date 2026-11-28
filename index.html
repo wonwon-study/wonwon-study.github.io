@@ -409,6 +409,32 @@
   .dlg-actions button.danger{background:#c14b3a;border-color:#c14b3a;color:#fff}
   .dlg-actions button:active{transform:scale(.985)}
 
+  /* ─── 동기화 배지 ───────────────────────── */
+  .syncbar{display:flex;justify-content:flex-end;align-items:center;margin:-6px 3px 9px;min-height:17px}
+  .syncchip{
+    appearance:none;border:0;background:transparent;padding:1px 2px;display:inline-flex;align-items:center;gap:6px;
+    font-size:11.5px;font-weight:650;letter-spacing:-.005em;color:#a2a7b0;transition:color .2s ease;
+  }
+  .syncchip .dt{width:6px;height:6px;border-radius:50%;background:#c5c8cf;transition:background .2s ease,box-shadow .2s ease}
+  .syncchip .rf{width:11px;height:11px;display:inline-flex;opacity:.6;margin-left:1px;transition:transform .35s ease}
+  .syncchip .rf svg{width:11px;height:11px;display:block}
+  .syncchip:active .rf{transform:rotate(-180deg)}
+  .syncchip.live{color:#1e7a67}
+  .syncchip.live .dt{background:#1e7a67;box-shadow:0 0 0 3px rgba(30,122,103,.13)}
+  .syncchip.saving{color:#b07a33}
+  .syncchip.saving .dt{background:#d9a24a;box-shadow:0 0 0 3px rgba(217,162,74,.16)}
+  .syncchip.off{color:#b06a5e}
+  .syncchip.off .dt{background:#d0574a}
+
+  /* ─── 한 줄 회고 ─────────────────────────── */
+  .memo textarea{
+    width:100%;margin-top:2px;border:1.5px solid #e9e9ef;border-radius:14px;background:#fbfbfd;
+    padding:10px 13px;font:inherit;font-size:14px;line-height:1.55;color:var(--ink);
+    resize:none;min-height:44px;outline:none;-webkit-appearance:none;
+  }
+  .memo textarea:focus{border-color:#c9d6f6;background:#fff;box-shadow:0 0 0 3px rgba(47,107,237,.10)}
+  .memo .saved{font-size:11.5px;color:#b7bac2;margin-top:5px;text-align:right;min-height:13px}
+
   @media (min-width:700px){
     body{padding-top:calc(env(safe-area-inset-top, 0px) + 18px)}
     .app{max-width:680px}
@@ -440,6 +466,12 @@
     <button class="tab" role="tab" id="tab-tasks" data-tab="tasks" aria-selected="false">할 일</button>
     <button class="tab" role="tab" id="tab-summary" data-tab="summary" aria-selected="false">요약</button>
   </nav>
+
+  <div class="syncbar">
+    <button class="syncchip" id="syncChip" type="button" title="눌러서 지금 동기화">
+      <span class="dt" aria-hidden="true"></span><span id="syncText">연결 중…</span><span class="rf" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.5-5.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20.4 4.2v5.2h-5.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
+  </div>
 
   <!-- ══════ 타이머 ══════ -->
   <section class="view" id="view-clock" role="tabpanel" aria-labelledby="tab-clock">
@@ -587,6 +619,11 @@
   <section class="view" id="view-summary" role="tabpanel" aria-labelledby="tab-summary" hidden>
     <div class="sumdate" id="sumDate">2026년 11월 28일 (금)</div>
     <div id="summaryBody"></div>
+    <div class="card sec memo">
+      <h3>오늘 한 줄 회고</h3>
+      <textarea id="memoInput" rows="1" maxlength="200" placeholder="예) 오답 원인은 기간 계산 착오였다"></textarea>
+      <div class="saved" id="memoSaved"></div>
+    </div>
   </section>
 
 </div>
@@ -667,6 +704,10 @@
     s.days = (s.days && typeof s.days === 'object' && !Array.isArray(s.days)) ? s.days : {};
     s.selectedDate = typeof s.selectedDate === 'string' ? s.selectedDate : todayKey();
     s.initialized = !!s.initialized;
+    s.sessions = Array.isArray(s.sessions) ? s.sessions : [];
+    s.updatedAtMs = isFinite(s.updatedAtMs) ? Number(s.updatedAtMs) : 0;
+    s.updatedAtIso = typeof s.updatedAtIso === 'string' ? s.updatedAtIso : '';
+    s.lastWriterId = typeof s.lastWriterId === 'string' ? s.lastWriterId : '';
     return s;
   }
 
@@ -674,6 +715,231 @@
 
   function save(){
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ════════════════ 변경 커밋(로컬 저장 + 클라우드) ════════════════ */
+  var DEVICE_KEY = 'wonwon.study.device.v1';
+  var DEVICE_ID = (function(){
+    var v = null;
+    try { v = localStorage.getItem(DEVICE_KEY); } catch (e) {}
+    if (!v){
+      v = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      try { localStorage.setItem(DEVICE_KEY, v); } catch (e) {}
+    }
+    return v;
+  })();
+
+  function stamp(){
+    state.updatedAtMs = Date.now();
+    state.updatedAtIso = new Date(state.updatedAtMs).toISOString();
+    state.lastWriterId = DEVICE_ID;
+  }
+  function commit(){
+    stamp();
+    save();
+    broadcast();
+    schedulePush();
+  }
+
+  /* ════════════════ 클라우드 동기화 (Supabase REST + 폴링) ════════════════ */
+  var CLOUD_URL = 'https://ybtrepgokykufehadqay.supabase.co';
+  var CLOUD_KEY = 'sb_publishable_tBzKGoSAXb_KVEn9xqw5nA_RHpBMl6g';
+  var CLOUD_ROW = 'wonwon_sync_9k4m2p7x';
+  var CLOUD_TABLE = CLOUD_URL + '/rest/v1/study_sync';
+  var POLL_MS = 2000;
+  var PUSH_DEBOUNCE = 220;
+
+  var sync = {
+    pushing: false, again: false, timer: null, pullTimer: null,
+    remoteMs: -1, ok: false, lastPushedMs: 0, started: false, pulling: false, bc: null
+  };
+  var netOk = (typeof navigator.onLine === 'boolean') ? navigator.onLine : true;
+
+  function setSyncStatus(mode){
+    var chip = $('syncChip'), txt = $('syncText');
+    if (!chip || !txt) return;
+    chip.className = 'syncchip' + (mode === 'live' ? ' live' : mode === 'saving' ? ' saving' : mode === 'off' ? ' off' : '');
+    txt.textContent = mode === 'live' ? '실시간 동기화'
+      : mode === 'saving' ? '저장 중…'
+      : mode === 'off' ? (netOk ? '연결 안 됨' : '오프라인')
+      : '연결 중…';
+  }
+
+  function payloadOf(){
+    return {
+      version: 1,
+      days: state.days,
+      sessions: Array.isArray(state.sessions) ? state.sessions : [],
+      settings: state.settings,
+      updatedAtMs: state.updatedAtMs || 0,
+      updatedAtIso: state.updatedAtIso || new Date(state.updatedAtMs || 0).toISOString(),
+      lastWriterId: state.lastWriterId || DEVICE_ID
+    };
+  }
+
+  try {
+    if ('BroadcastChannel' in window) sync.bc = new BroadcastChannel('wonwon.study.timer.sync');
+  } catch (e) { sync.bc = null; }
+  function broadcast(){
+    if (!sync.bc) return;
+    try { sync.bc.postMessage({ t: 'state', payload: payloadOf() }); } catch (e) {}
+  }
+  if (sync.bc){
+    sync.bc.onmessage = function(ev){
+      var m = ev && ev.data;
+      if (!m || m.t !== 'state' || !m.payload) return;
+      adoptRemote(m.payload);
+    };
+  }
+
+  function adoptRemote(p){
+    if (!p || typeof p !== 'object') return false;
+    var ms = Number(p.updatedAtMs) || 0;
+    if (!(ms > (state.updatedAtMs || 0))) return false;
+    if (sync.lastPushedMs === ms) return false;
+    var keepDate = state.selectedDate;
+    state.days = (p.days && typeof p.days === 'object' && !Array.isArray(p.days)) ? p.days : {};
+    state.sessions = Array.isArray(p.sessions) ? p.sessions : [];
+    state.settings = Object.assign({ muted:false, autoStart:false },
+      (p.settings && typeof p.settings === 'object') ? p.settings : {});
+    state.updatedAtMs = ms;
+    state.updatedAtIso = typeof p.updatedAtIso === 'string' ? p.updatedAtIso : new Date(ms).toISOString();
+    state.lastWriterId = typeof p.lastWriterId === 'string' ? p.lastWriterId : '';
+    state.initialized = true;
+    state.selectedDate = state.days[keepDate] ? keepDate : todayKey();
+    normalizeAll();
+    pruneSessions();
+    save();
+    renderDateLabel();
+    renderAll();
+    if (currentTab === 'tasks') renderTasks();
+    if (currentTab === 'summary'){ renderSummary(); syncMemo(); }
+    return true;
+  }
+
+  function pullOnce(){
+    if (typeof navigator.onLine === 'boolean' && !navigator.onLine){
+      netOk = false; setSyncStatus('off');
+      return Promise.resolve('error');
+    }
+    if (sync.pulling) return Promise.resolve('busy');
+    sync.pulling = true;
+    return fetch(CLOUD_TABLE + '?id=eq.' + CLOUD_ROW + '&select=payload,updated_at', {
+      method: 'GET',
+      headers: { 'apikey': CLOUD_KEY, 'Authorization': 'Bearer ' + CLOUD_KEY },
+      cache: 'no-store'
+    }).then(function(r){
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function(rows){
+      sync.pulling = false;
+      netOk = true; sync.ok = true;
+      var row = (rows && rows[0]) || null;
+      var p = row ? row.payload : null;
+      var ms = p ? (Number(p.updatedAtMs) || 0) : 0;
+      sync.remoteMs = ms;
+      if (p && ms > (state.updatedAtMs || 0)){
+        if (adoptRemote(p)) return 'adopted';
+      }
+      /* 클라우드가 비었거나 로컬이 더 최신 → 로컬 기록을 올린다 */
+      if (hasContent()){
+        if (!state.updatedAtMs){ stamp(); save(); }
+        if ((state.updatedAtMs || 0) > ms && !sync.pushing) schedulePush(0);
+      }
+      setSyncStatus('live');
+      return (p && (ms > 0 || (p.days && Object.keys(p.days).length))) ? 'synced' : 'empty';
+    }).catch(function(){
+      sync.pulling = false;
+      sync.ok = false;
+      setSyncStatus('off');
+      return 'error';
+    });
+  }
+
+  function schedulePush(delay){
+    clearTimeout(sync.timer);
+    sync.timer = setTimeout(function(){ pushNow(); }, delay == null ? PUSH_DEBOUNCE : delay);
+  }
+
+  function pushNow(){
+    if (sync.pushing){ sync.again = true; return; }
+    if (typeof navigator.onLine === 'boolean' && !navigator.onLine){
+      netOk = false; setSyncStatus('off'); return;
+    }
+    if (sync.remoteMs > (state.updatedAtMs || 0)){ pullOnce(); return; }
+    clearTimeout(sync.timer);
+    sync.pushing = true;
+    sync.again = false;
+    setSyncStatus('saving');
+    var ms = state.updatedAtMs || 0;
+    sync.lastPushedMs = ms;
+    var body = JSON.stringify({ id: CLOUD_ROW, payload: payloadOf(), updated_at: new Date().toISOString() });
+    fetch(CLOUD_TABLE, {
+      method: 'POST',
+      headers: {
+        'apikey': CLOUD_KEY,
+        'Authorization': 'Bearer ' + CLOUD_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: body,
+      cache: 'no-store'
+    }).then(function(r){
+      if (!r.ok) throw new Error('http ' + r.status);
+      netOk = true; sync.ok = true; sync.remoteMs = ms;
+      setSyncStatus('live');
+    }).catch(function(){
+      sync.ok = false; setSyncStatus('off');
+    }).then(function(){
+      sync.pushing = false;
+      if (sync.again){ sync.again = false; schedulePush(140); }
+    });
+  }
+
+  function pollTick(){
+    if (sync.pushing) return;
+    pullOnce();
+  }
+
+  function hasContent(){
+    var ks = Object.keys(state.days || {});
+    for (var i = 0; i < ks.length; i++){
+      var d = state.days[ks[i]];
+      if (d && Array.isArray(d.tasks) && d.tasks.length) return true;
+    }
+    return !!(state.sessions && state.sessions.length);
+  }
+
+  /* ════════════════ 공부 세션 로그 ════════════════ */
+  var SESSION_KEEP_DAYS = 90;
+  var SESSION_MAX = 3000;
+
+  function pruneSessions(){
+    if (!Array.isArray(state.sessions)){ state.sessions = []; return; }
+    var cut = Date.now() - SESSION_KEEP_DAYS * 86400000;
+    state.sessions = state.sessions.filter(function(s){
+      var t = Date.parse(s && s.endedAtIso);
+      return isFinite(t) ? t >= cut : true;
+    });
+    if (state.sessions.length > SESSION_MAX) state.sessions = state.sessions.slice(-SESSION_MAX);
+  }
+
+  function logSession(t, fromMs, toMs, completed){
+    if (!t || !fromMs || !toMs || toMs <= fromMs) return;
+    var dur = Math.round((toMs - fromMs) / 1000);
+    if (dur < 5) return;
+    if (!Array.isArray(state.sessions)) state.sessions = [];
+    state.sessions.push({
+      id: 's' + toMs.toString(36) + Math.random().toString(36).slice(2, 6),
+      date: ymd(new Date(toMs)),
+      subject: SUB[t.subject] ? t.subject : 'etc',
+      blockTitle: String(t.title || ''),
+      startedAtIso: new Date(fromMs).toISOString(),
+      endedAtIso: new Date(toMs).toISOString(),
+      durationSec: dur,
+      completed: !!completed
+    });
+    pruneSessions();
   }
 
   function day(key){
@@ -736,6 +1002,31 @@
   function seedDefault(d){
     d.tasks = DEFAULT_ROUTINE.map(function(r){ return makeTask(r); });
     d.currentId = d.tasks.length ? d.tasks[0].id : null;
+  }
+
+  function normalizeAll(){
+    var now = Date.now();
+    Object.keys(state.days).forEach(function(k){
+      var d = state.days[k];
+      if (!d || typeof d !== 'object'){ delete state.days[k]; return; }
+      if (!Array.isArray(d.tasks)) d.tasks = [];
+      d.tasks.forEach(function(t){ normalizeTask(t, now); });
+      var has = d.tasks.some(function(t){ return t.id === d.currentId; });
+      if (!has){
+        var first = null;
+        for (var i = 0; i < d.tasks.length; i++){ if (!d.tasks[i].done){ first = d.tasks[i]; break; } }
+        d.currentId = first ? first.id : null;
+      }
+    });
+    day(state.selectedDate);
+  }
+
+  function ensureSeed(){
+    if (state.initialized) return false;
+    var d = day(todayKey());
+    if (!d.tasks.length) seedDefault(d);
+    state.initialized = true;
+    return true;
   }
 
   /* ════════════════ 시간 계산 ════════════════ */
@@ -850,7 +1141,7 @@
       view.hidden = !on;
     });
     if (name === 'tasks') renderTasks();
-    if (name === 'summary') renderSummary();
+    if (name === 'summary'){ renderSummary(); syncMemo(); }
     if (name === 'clock') paintClock();
   }
 
@@ -1112,7 +1403,9 @@
   function pauseCurrent(){
     var t = currentTask();
     if (!t || !t.runStart) return;
-    t.remainingSec = remainingOf(t, Date.now());
+    var now = Date.now();
+    t.remainingSec = remainingOf(t, now);
+    logSession(t, t.runStart, now, false);
     t.runStart = null;
     releaseWakeLock();
   }
@@ -1130,16 +1423,20 @@
       t.runStart = Date.now();
       requestWakeLock();
     }
-    save();
+    commit();
     renderAll();
   }
 
   function finishTask(t){
-    var el = elapsedOf(t, Date.now());
+    var now = Date.now();
+    var el = elapsedOf(t, now);
+    if (t.runStart){
+      logSession(t, t.runStart, now, true);
+      t.runStart = null;
+    }
     t.completedSec = el >= 30 ? el : 0;
     t.done = true;
-    t.doneAt = Date.now();
-    t.runStart = null;
+    t.doneAt = now;
     t.remainingSec = 0;
     releaseWakeLock();
   }
@@ -1176,7 +1473,7 @@
       next.runStart = Date.now();
       requestWakeLock();
     }
-    save();
+    commit();
     renderAll();
   }
 
@@ -1192,7 +1489,7 @@
       finishTask(t);
       if (wasCurrent) advanceCurrent(t.id);
     }
-    save();
+    commit();
     renderAll();
   }
 
@@ -1200,11 +1497,15 @@
     var t = currentTask();
     if (!t || t.done) return;
     var add = 600;
-    var rem = remainingOf(t, Date.now());
+    var now = Date.now();
+    var rem = remainingOf(t, now);
     t.allocSec = (t.allocSec || t.minutes * 60) + add;
     t.remainingSec = rem + add;
-    if (t.runStart) t.runStart = Date.now();
-    save();
+    if (t.runStart){
+      logSession(t, t.runStart, now, false);
+      t.runStart = now;
+    }
+    commit();
     renderAll();
   }
 
@@ -1219,7 +1520,7 @@
       d.currentId = id;
     }
     if (t.done) reopen(t);
-    save();
+    commit();
     switchTab('clock');
     renderAll();
   }
@@ -1229,7 +1530,7 @@
     var t = makeTask(o);
     d.tasks.push(t);
     if (!d.currentId) d.currentId = t.id;
-    save();
+    commit();
     renderAll();
     return t;
   }
@@ -1249,7 +1550,7 @@
     } else {
       t.allocSec = t.minutes * 60;
     }
-    save();
+    commit();
     renderAll();
   }
 
@@ -1261,6 +1562,7 @@
     if (idx < 0) return;
     var wasCurrent = d.currentId === id;
     var wasRunning = d.tasks[idx].runStart;
+    if (wasRunning) logSession(d.tasks[idx], wasRunning, Date.now(), false);
     d.tasks.splice(idx, 1);
     if (wasCurrent){
       if (wasRunning) releaseWakeLock();
@@ -1269,7 +1571,7 @@
       if (!n && d.tasks.length) n = d.tasks[0];
       d.currentId = n ? n.id : null;
     }
-    save();
+    commit();
     renderAll();
   }
 
@@ -1284,23 +1586,24 @@
     var tmp = d.tasks[idx];
     d.tasks[idx] = d.tasks[j];
     d.tasks[j] = tmp;
-    save();
+    commit();
     renderAll();
   }
 
   function replaceWithRoutine(){
     var d = day();
+    if (currentTask() && currentTask().runStart) pauseCurrent();
     seedDefault(d);
-    save();
+    commit();
     renderAll();
   }
 
   function clearAll(){
     var d = day();
-    if (currentTask() && currentTask().runStart) releaseWakeLock();
+    if (currentTask() && currentTask().runStart) pauseCurrent();
     d.tasks = [];
     d.currentId = null;
-    save();
+    commit();
     renderAll();
   }
 
@@ -1398,8 +1701,27 @@
   function renderAll(){
     paintClock();
     renderTasks();
-    if (currentTab === 'summary') renderSummary();
+    if (currentTab === 'summary'){ renderSummary(); syncMemo(); }
     syncSettings();
+  }
+
+  /* ════════════════ 한 줄 회고 ════════════════ */
+  var memoTimer = null;
+  function syncMemo(){
+    var el = $('memoInput');
+    if (!el) return;
+    var d0 = state.days[state.selectedDate];
+    var v = (d0 && typeof d0.memo === 'string') ? d0.memo : '';
+    if (document.activeElement !== el && el.value !== v) el.value = v;
+  }
+  function setMemo(v){
+    var d = day();
+    var next = String(v == null ? '' : v).slice(0, 200);
+    if ((typeof d.memo === 'string' ? d.memo : '') === next) return;
+    d.memo = next;
+    save();
+    clearTimeout(memoTimer);
+    memoTimer = setTimeout(function(){ memoTimer = null; commit(); }, 1000);
   }
 
   function syncSettings(){
@@ -1450,7 +1772,7 @@
     $('btnSound').addEventListener('click', function(){
       state.settings.muted = !state.settings.muted;
       ensureAudio();
-      save();
+      commit();
       syncSettings();
       if (!state.settings.muted) chime();
     });
@@ -1458,12 +1780,12 @@
     $('swSound').addEventListener('click', function(){
       state.settings.muted = !state.settings.muted;
       ensureAudio();
-      save();
+      commit();
       syncSettings();
     });
     $('swAuto').addEventListener('click', function(){
       state.settings.autoStart = !state.settings.autoStart;
-      save();
+      commit();
       syncSettings();
     });
 
@@ -1527,10 +1849,42 @@
       if (document.visibilityState === 'visible'){
         if (currentTask() && currentTask().runStart) requestWakeLock();
         paintClock();
+        if (sync.started) pullOnce();
       }
       save();
     });
     window.addEventListener('pagehide', save);
+
+    window.addEventListener('online', function(){
+      netOk = true;
+      setSyncStatus('saving');
+      pullOnce();
+      if ((state.updatedAtMs || 0) > 0) schedulePush(400);
+    });
+    window.addEventListener('offline', function(){
+      netOk = false;
+      setSyncStatus('off');
+    });
+
+    /* 동기화 배지: 누르면 지금 맞추기 */
+    if ($('syncChip')) $('syncChip').addEventListener('click', function(){
+      setSyncStatus('saving');
+      pullOnce().then(function(res){
+        if (res === 'error'){ setSyncStatus('off'); return; }
+        if (hasContent() && (sync.remoteMs || 0) <= (state.updatedAtMs || 0)) pushNow();
+        else setSyncStatus('live');
+      });
+    });
+
+    /* 한 줄 회고 */
+    if ($('memoInput')){
+      $('memoInput').addEventListener('input', function(){ setMemo(this.value); });
+      $('memoInput').addEventListener('blur', function(){
+        if (memoTimer){ clearTimeout(memoTimer); memoTimer = null; commit(); }
+        var s = $('memoSaved');
+        if (s){ s.textContent = '저장됨'; setTimeout(function(){ if ($('memoSaved')) $('memoSaved').textContent = ''; }, 1600); }
+      });
+    }
 
     window.addEventListener('storage', function(e){
       if (e.key === STORE_KEY){ state = readStore(); renderDateLabel(); renderAll(); }
@@ -1870,12 +2224,13 @@
     var now = Date.now();
     var t = currentTask();
     if (t && t.runStart && remainingOf(t, now) <= 0){
+      logSession(t, t.runStart, now, false);
       t.remainingSec = 0;
       t.runStart = null;
       releaseWakeLock();
       chime();
       try { if (navigator.vibrate) navigator.vibrate([140, 90, 140]); } catch (e) {}
-      save();
+      commit();
       renderAll();
     } else {
       paintClock();
@@ -1888,41 +2243,76 @@
   }
 
   /* ════════════════ 시작 ════════════════ */
-  function boot(){
-    if (!state.initialized){
-      var d = day(todayKey());
-      if (!d.tasks.length) seedDefault(d);
-      state.initialized = true;
+  function afterFirstSync(res){
+    var seeded = ensureSeed();
+    if (res === 'adopted'){
+      save();
+      if (seeded) commit();
+      renderDateLabel();
+      renderAll();
+      if (currentTab === 'summary') syncMemo();
+      setSyncStatus('live');
+      return;
     }
-    var now = Date.now();
-    Object.keys(state.days).forEach(function(k){
-      var d = state.days[k];
-      if (!d || typeof d !== 'object'){ delete state.days[k]; return; }
-      if (!Array.isArray(d.tasks)) d.tasks = [];
-      d.tasks.forEach(function(t){ normalizeTask(t, now); });
-      var has = d.tasks.some(function(t){ return t.id === d.currentId; });
-      if (!has){
-        var first = null;
-        for (var i = 0; i < d.tasks.length; i++){ if (!d.tasks[i].done){ first = d.tasks[i]; break; } }
-        d.currentId = first ? first.id : null;
-      }
-    });
-    day(state.selectedDate);
-    state.selectedDate = todayKey();   /* 다시 열면 오늘 날짜로 시작 */
-    day(state.selectedDate);
+    normalizeAll();
+    if (res === 'timeout' || res === 'error'){
+      /* 클라우드 상태를 확인하지 못했을 때는 클라우드에 쓰지 않는다(기존 기록 보호).
+         다음 폴링이 성공하면 그때 클라우드가 더 최신이면 받아오고, 비었거나 더 오래됐으면 올린다. */
+      save();
+      renderDateLabel();
+      renderAll();
+      setSyncStatus('off');
+      return;
+    }
+    if (seeded) stamp();
     save();
+    renderDateLabel();
+    renderAll();
+    if (hasContent()){
+      if (!state.updatedAtMs) stamp();
+      save();
+      schedulePush(60);
+    } else {
+      setSyncStatus('live');
+    }
+  }
+
+  function firstSync(){
+    var settled = false;
+    var guard = setTimeout(function(){
+      if (settled) return;
+      settled = true;
+      afterFirstSync('timeout');
+    }, 5000);
+    pullOnce().then(function(res){
+      if (settled) return;
+      settled = true;
+      clearTimeout(guard);
+      afterFirstSync(res);
+    });
+  }
+
+  function startSync(){
+    if (sync.started) return;
+    sync.started = true;
+    firstSync();
+    sync.pullTimer = setInterval(pollTick, POLL_MS);
   }
 
   buildDots();
-  boot();
   bind();
   try { initSound(); } catch (err) {}
+
+  state.selectedDate = todayKey();   /* 다시 열면 오늘 날짜로 시작 */
+  normalizeAll();
+  pruneSessions();
   renderDateLabel();
   syncSettings();
   renderAll();
   switchTab('clock');
   setInterval(tick, 250);
   tick();
+  startSync();
 })();
 </script>
 </body>
