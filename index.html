@@ -245,13 +245,18 @@
   input:focus,select:focus{outline:none;border-color:#b7c5ee;background:#fff;box-shadow:0 0 0 3.5px rgba(47,107,237,.10)}
   input.err{border-color:#e79083;background:#fff7f5;box-shadow:0 0 0 3.5px rgba(217,65,47,.10)}
 
-  .rowbtns{display:flex;gap:8px;margin-top:12px}
+  .rowbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
   .rowbtns button{
-    flex:1;min-height:46px;border-radius:14px;border:1.5px solid #e6e6eb;background:#fff;
-    font-size:14px;font-weight:650;color:#4b5059;
+    min-width:0;white-space:nowrap;min-height:46px;border-radius:14px;border:1.5px solid #e6e6eb;background:#fff;
+    font-size:14px;font-weight:650;color:#4b5059;letter-spacing:-.012em;padding:0 6px;
   }
   .rowbtns button:active{background:#f5f5f8}
-  .rowbtns button.danger{color:#b34a3c;border-color:#f0d6d2;background:#fffafa}
+  .rowbtns button.danger{grid-column:1 / -1;color:#b34a3c;border-color:#f0d6d2;background:#fffafa}
+  .rowbtns button#btnRoutineEdit{border-color:#dfe4f3;background:#f7f9ff;color:#3b5ba8}
+  @media (max-width:352px){
+    .rowbtns{grid-template-columns:1fr}
+    .rowbtns button.danger{grid-column:auto}
+  }
 
   .settings{
     margin-top:12px;background:#fff;border-radius:22px;padding:4px 14px;
@@ -408,6 +413,73 @@
   .dlg-actions button.primary{background:#21242b;border-color:#21242b;color:#fff}
   .dlg-actions button.danger{background:#c14b3a;border-color:#c14b3a;color:#fff}
   .dlg-actions button:active{transform:scale(.985)}
+
+  /* ─── 기본 루틴 수정 시트 ────────────────── */
+  .rt-sheet{
+    display:flex;flex-direction:column;width:min(520px,100%);max-height:88dvh;
+    padding:18px 16px 14px;overflow:hidden;
+  }
+  .rt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .rt-head h3{margin:0}
+  .rt-close{
+    flex:0 0 32px;width:32px;height:32px;padding:0;border:0;border-radius:50%;
+    background:#f4f4f7;color:#8a8f99;font-size:13px;line-height:1;display:grid;place-items:center;
+  }
+  .rt-close:active{background:#e9e9ef}
+  .rt-sub{margin:5px 0 0;font-size:12.5px;color:#8b909a;font-variant-numeric:tabular-nums;letter-spacing:-.005em}
+  .rt-list{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin:10px -4px 0;padding:2px 4px 4px}
+  .rt-row{border:1.5px solid #ececf2;border-radius:16px;background:#fff;padding:9px 10px 11px}
+  .rt-row + .rt-row{margin-top:8px}
+  .rt-rowtop{display:flex;align-items:center;gap:6px}
+  .rt-num{flex:0 0 18px;text-align:center;font-size:11.5px;font-weight:700;color:#b6bac2;font-variant-numeric:tabular-nums}
+  .rt-rowtop select{
+    flex:1 1 auto;min-width:0;height:36px;font-size:13.5px;font-weight:650;border-radius:10px;
+    padding:0 26px 0 9px;background-position:calc(100% - 15px) 16px,calc(100% - 10px) 16px;
+  }
+  .rt-tools{flex:0 0 auto;display:flex;gap:3px}
+  .rt-tools button{
+    width:28px;height:28px;padding:0;border:1px solid #ebebef;border-radius:8px;background:#fff;
+    color:#9a9ea8;font-size:10.5px;line-height:1;display:grid;place-items:center;
+  }
+  .rt-tools button:active{background:#f2f2f6;color:#5d626c}
+  .rt-tools button[disabled]{opacity:.28;pointer-events:none}
+  .rt-title{margin-top:7px;height:40px;font-size:14px;border-radius:11px}
+  .rt-times{display:flex;gap:7px;margin-top:7px}
+  .rt-times label{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0}
+  .rt-times label > span{flex:0 0 auto;font-size:11px;font-weight:700;color:#9aa0aa}
+  .rt-times input{flex:1 1 auto;min-width:0;height:36px;font-size:13px;border-radius:10px;padding:0 8px}
+  .rt-times label.rt-min{flex:0 0 100px}
+  .rt-row input.err,.rt-row select.err{border-color:#e79083;background:#fff7f5;box-shadow:0 0 0 3.5px rgba(217,65,47,.10)}
+  .rt-add{
+    flex:0 0 auto;margin:10px 0 2px;min-height:44px;border:1.5px dashed #d9dae2;border-radius:14px;
+    background:#fbfbfd;font-size:14px;font-weight:650;color:#6b7078;
+  }
+  .rt-add:active{background:#f4f4f8}
+  .rt-foot{flex:0 0 auto;padding-top:10px;margin-top:6px;border-top:1px solid #f0f0f4}
+  .rt-apply{
+    width:100%;min-height:44px;border:1.5px solid #dfe4f3;border-radius:13px;background:#f7f9ff;
+    color:#3b5ba8;font-size:13.5px;font-weight:700;letter-spacing:-.01em;
+  }
+  .rt-apply:active{transform:scale(.99)}
+  .rt-actions{display:flex;gap:7px;margin-top:8px}
+  .rt-actions button{
+    flex:1 1 0;min-width:0;min-height:46px;border-radius:13px;border:1.5px solid #e6e6eb;background:#fff;
+    font-size:14px;font-weight:700;color:#4b5059;white-space:nowrap;
+  }
+  .rt-actions button.rt-reset{font-size:13px;color:#6b7078}
+  .rt-actions button.rt-save{flex:1.15 1 0;background:#21242b;border-color:#21242b;color:#fff}
+  .rt-actions button:active{transform:scale(.985)}
+  .rt-note{margin-top:8px;font-size:11.5px;line-height:1.55;color:#a5a9b2;text-align:center;letter-spacing:-.005em}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom, 0px) + 24px);z-index:120;
+    transform:translate(-50%,10px);opacity:0;pointer-events:none;
+    transition:opacity .22s ease,transform .22s ease;
+    max-width:min(88vw,420px);padding:11px 16px 12px;border-radius:14px;
+    background:rgba(28,30,38,.95);color:#fff;font-size:13px;font-weight:650;letter-spacing:-.01em;
+    text-align:center;box-shadow:0 14px 34px -18px rgba(10,12,20,.8);
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
 
   /* ─── 동기화 배지 ───────────────────────── */
   .syncbar{display:flex;justify-content:flex-end;align-items:center;margin:-6px 3px 9px;min-height:17px}
@@ -593,6 +665,7 @@
     </form>
 
     <div class="rowbtns">
+      <button id="btnRoutineEdit">기본 루틴 수정</button>
       <button id="btnSeed">기본 루틴 불러오기</button>
       <button id="btnClearAll" class="danger">전체 비우기</button>
     </div>
@@ -638,6 +711,31 @@
   </div>
 </div>
 
+<div class="overlay" id="rtOverlay" hidden>
+  <div class="sheet rt-sheet" role="dialog" aria-modal="true" aria-labelledby="rtTitle">
+    <div class="rt-head">
+      <div>
+        <h3 id="rtTitle">기본 루틴 수정</h3>
+        <p class="rt-sub" id="rtSummary"></p>
+      </div>
+      <button class="rt-close" id="rtClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="rt-list" id="rtList"></div>
+    <button class="rt-add" id="rtAdd" type="button">+ 항목 추가</button>
+    <div class="rt-foot">
+      <button class="rt-apply" id="rtSaveApply" type="button">저장하고 오늘 목록에도 적용</button>
+      <div class="rt-actions">
+        <button class="rt-reset" id="rtReset" type="button">초기값 복원</button>
+        <button id="rtCancel" type="button">닫기</button>
+        <button class="rt-save" id="rtSave" type="button">저장</button>
+      </div>
+      <div class="rt-note">저장만 하면 오늘 목록은 그대로예요. 새 날짜를 열면 이 루틴이 자동으로 들어갑니다.</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 (function(){
   'use strict';
@@ -655,12 +753,12 @@
   SUBJECTS.forEach(function(s){ SUB[s.id] = s; });
 
   var DEFAULT_ROUTINE = [
-    {title:'세무회계 문제풀이', minutes:90, subject:'tax'},
-    {title:'세무회계 오답정리', minutes:30, subject:'tax'},
-    {title:'재무회계 문제풀이', minutes:90, subject:'fin'},
-    {title:'원가회계 연습서',   minutes:60, subject:'cost'},
-    {title:'세법학 조문 정리',  minutes:60, subject:'law'},
-    {title:'저녁 운동',         minutes:60, subject:'etc'}
+    {title:'세무회계 문제풀이', minutes:90, subject:'tax',  start:''},
+    {title:'세무회계 오답정리', minutes:30, subject:'tax',  start:''},
+    {title:'재무회계 문제풀이', minutes:90, subject:'fin',  start:''},
+    {title:'원가회계 연습서',   minutes:60, subject:'cost', start:''},
+    {title:'세법학 조문 정리',  minutes:60, subject:'law',  start:''},
+    {title:'저녁 운동',         minutes:60, subject:'etc',  start:''}
   ];
   var DAYS = ['일','월','화','수','목','금','토'];
 
@@ -692,6 +790,22 @@
     if (h > 0) return h + ':' + pad(m) + ':' + pad(s);
     return pad(m) + ':' + pad(s);
   }
+  function fmtMin(mins){
+    var m = Math.max(0, Math.round(Number(mins) || 0));
+    var h = Math.floor(m / 60), r = m % 60;
+    if (h && r) return h + '시간 ' + r + '분';
+    if (h) return h + '시간';
+    return r + '분';
+  }
+  var HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+  function plannedMsOf(dateKey, start){
+    if (!HHMM_RE.test(String(start || ''))) return null;
+    var k = String(dateKey || '').split('-');
+    if (k.length !== 3) return null;
+    var p = String(start).split(':');
+    var t = new Date(Number(k[0]), Number(k[1]) - 1, Number(k[2]), Number(p[0]), Number(p[1]), 0, 0).getTime();
+    return isFinite(t) ? t : null;
+  }
   function clamp(n, a, b){ return n < a ? a : (n > b ? b : n); }
 
   /* ════════════════ 상태 ════════════════ */
@@ -701,6 +815,7 @@
     if (!s || typeof s !== 'object' || Array.isArray(s)) s = {};
     s.settings = Object.assign({ muted:false, autoStart:false },
       (s.settings && typeof s.settings === 'object') ? s.settings : {});
+    s.routineTemplate = normalizeRoutine(s.routineTemplate);
     s.days = (s.days && typeof s.days === 'object' && !Array.isArray(s.days)) ? s.days : {};
     s.selectedDate = typeof s.selectedDate === 'string' ? s.selectedDate : todayKey();
     s.initialized = !!s.initialized;
@@ -771,6 +886,7 @@
       days: state.days,
       sessions: Array.isArray(state.sessions) ? state.sessions : [],
       settings: state.settings,
+      routineTemplate: state.routineTemplate,
       updatedAtMs: state.updatedAtMs || 0,
       updatedAtIso: state.updatedAtIso || new Date(state.updatedAtMs || 0).toISOString(),
       lastWriterId: state.lastWriterId || DEVICE_ID
@@ -802,18 +918,27 @@
     state.sessions = Array.isArray(p.sessions) ? p.sessions : [];
     state.settings = Object.assign({ muted:false, autoStart:false },
       (p.settings && typeof p.settings === 'object') ? p.settings : {});
+    /* 기본 루틴: 옛 버전 데이터처럼 필드가 없으면 지금 것을 그대로 두고 기본값으로만 보충한다 */
+    if (p.routineTemplate != null){
+      state.routineTemplate = normalizeRoutine(p.routineTemplate);
+    } else if (!Array.isArray(state.routineTemplate) || !state.routineTemplate.length){
+      state.routineTemplate = defaultRoutine();
+    }
     state.updatedAtMs = ms;
     state.updatedAtIso = typeof p.updatedAtIso === 'string' ? p.updatedAtIso : new Date(ms).toISOString();
     state.lastWriterId = typeof p.lastWriterId === 'string' ? p.lastWriterId : '';
     state.initialized = true;
     state.selectedDate = state.days[keepDate] ? keepDate : todayKey();
+    var hadToday = !!state.days[todayKey()];
     normalizeAll();
     pruneSessions();
+    var filledToday = seedToday(hadToday);
     save();
     renderDateLabel();
     renderAll();
     if (currentTab === 'tasks') renderTasks();
     if (currentTab === 'summary'){ renderSummary(); syncMemo(); }
+    if (filledToday) commit();
     return true;
   }
 
@@ -965,7 +1090,7 @@
     return null;
   }
 
-  function makeTask(o){
+  function makeTask(o, dateKey){
     var m = clamp(Math.round(Number(o.minutes) || 30), 1, 600);
     return {
       id: uid(),
@@ -977,7 +1102,7 @@
       allocSec: m * 60,
       remainingSec: m * 60,
       runStart: null,
-      plannedStart: null,
+      plannedStart: dateKey ? plannedMsOf(dateKey, o.start) : null,
       completedSec: null
     };
   }
@@ -999,8 +1124,45 @@
     }
   }
 
-  function seedDefault(d){
-    d.tasks = DEFAULT_ROUTINE.map(function(r){ return makeTask(r); });
+  /* ════════════════ 기본 루틴 템플릿 ════════════════ */
+  function defaultRoutine(){
+    return DEFAULT_ROUTINE.map(function(r){
+      return { title: r.title, minutes: r.minutes, subject: r.subject, start: r.start || '' };
+    });
+  }
+  function cloneRoutine(list){
+    return (Array.isArray(list) ? list : []).map(function(r){
+      return {
+        title: String((r && r.title) || ''),
+        minutes: Number(r && r.minutes) || 30,
+        subject: (r && SUB[r.subject]) ? r.subject : 'etc',
+        start: String((r && r.start) || '')
+      };
+    });
+  }
+  /* 저장·동기화된 루틴을 안전한 형태로 맞춘다. 비었거나 망가졌으면 기본 6개로 되돌린다. */
+  function normalizeRoutine(v){
+    if (!Array.isArray(v) || !v.length) return defaultRoutine();
+    return v.slice(0, 40).map(function(r){
+      return {
+        title: String((r && r.title) || '').trim().slice(0, 60) || '새 할 일',
+        minutes: clamp(Math.round(Number(r && r.minutes)) || 30, 1, 600),
+        subject: (r && SUB[r.subject]) ? r.subject : 'etc',
+        start: HHMM_RE.test(String((r && r.start) || '')) ? String(r.start) : ''
+      };
+    });
+  }
+  function templateList(){ return state.routineTemplate; }
+  function routineStats(list){
+    var rows = Array.isArray(list) ? list : [];
+    var total = 0;
+    rows.forEach(function(r){ total += clamp(Math.round(Number(r && r.minutes)) || 0, 0, 600); });
+    return { n: rows.length, total: total, text: fmtMin(total) };
+  }
+
+  function seedDefault(d, dateKey){
+    dateKey = dateKey || state.selectedDate;
+    d.tasks = templateList().map(function(r){ return makeTask(r, dateKey); });
     d.currentId = d.tasks.length ? d.tasks[0].id : null;
   }
 
@@ -1024,8 +1186,23 @@
   function ensureSeed(){
     if (state.initialized) return false;
     var d = day(todayKey());
-    if (!d.tasks.length) seedDefault(d);
+    if (!d.tasks.length) seedDefault(d, todayKey());
     state.initialized = true;
+    return true;
+  }
+
+  /* 오늘·앞으로 날짜를 처음 열면 기본 루틴을 깔아 둔다(지난 날짜는 건드리지 않는다) */
+  function seedNewDayIfNeeded(key){
+    var d = state.days[key];
+    if (!d || d.tasks.length) return false;
+    if (key < todayKey()) return false;
+    seedDefault(d, key);
+    return true;
+  }
+  /* 오늘 날짜 기록이 아직 없던 상태(새 날)면 템플릿으로 한 번 깔아 준다 */
+  function seedToday(hadToday){
+    if (hadToday || !state.initialized) return false;
+    seedDefault(day(todayKey()), todayKey());
     return true;
   }
 
@@ -1593,7 +1770,7 @@
   function replaceWithRoutine(){
     var d = day();
     if (currentTask() && currentTask().runStart) pauseCurrent();
-    seedDefault(d);
+    seedDefault(d, state.selectedDate);
     commit();
     renderAll();
   }
@@ -1611,8 +1788,10 @@
     var d = parseYmd(state.selectedDate);
     d.setDate(d.getDate() + delta);
     state.selectedDate = ymd(d);
+    var wasNew = !state.days[state.selectedDate];
     day(state.selectedDate);
-    save();
+    if (wasNew && seedNewDayIfNeeded(state.selectedDate)) commit();
+    else save();
     renderDateLabel();
     renderAll();
     if (currentTab === 'tasks') renderTasks();
@@ -1695,6 +1874,207 @@
         { label: okLabel, style: danger ? 'danger' : 'primary', onClick: function(){ onOk(); } }
       ]
     });
+  }
+
+  /* ════════════════ 기본 루틴 수정 시트 ════════════════ */
+  var rtDraft = null;
+  var toastTimer = null;
+
+  function toast(msg){
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 2200);
+  }
+
+  function rtOpen(){
+    rtDraft = cloneRoutine(templateList());
+    renderRoutineEditor();
+    $('rtOverlay').hidden = false;
+    var list = $('rtList');
+    if (list){ try { list.scrollTop = 0; } catch (e) {} }
+  }
+  function rtClose(){
+    $('rtOverlay').hidden = true;
+    rtDraft = null;
+  }
+
+  function rtSummaryText(){
+    var st = routineStats(rtDraft);
+    return '기본 루틴 ' + st.n + '개 · 총 ' + st.text;
+  }
+  function rtUpdateSummary(){
+    var el = $('rtSummary');
+    if (el) el.textContent = rtSummaryText();
+  }
+
+  function renderRoutineEditor(){
+    if (!rtDraft) return;
+    rtUpdateSummary();
+    $('rtList').innerHTML = rtDraft.map(function(r, i){
+      var opts = SUBJECTS.map(function(s){
+        return '<option value="' + s.id + '"' + (s.id === r.subject ? ' selected' : '') + '>' + s.label + '</option>';
+      }).join('');
+      var last = (i === rtDraft.length - 1);
+      return '<div class="rt-row" data-i="' + i + '">' +
+        '<div class="rt-rowtop">' +
+          '<span class="rt-num">' + (i + 1) + '</span>' +
+          '<select data-f="subject" aria-label="' + (i + 1) + '번 과목">' + opts + '</select>' +
+          '<span class="rt-tools">' +
+            '<button type="button" data-a="up" aria-label="위로 옮기기"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+            '<button type="button" data-a="down" aria-label="아래로 옮기기"' + (last ? ' disabled' : '') + '>▼</button>' +
+            '<button type="button" data-a="del" aria-label="이 항목 지우기"' + (rtDraft.length <= 1 ? ' disabled' : '') + '>✕</button>' +
+          '</span>' +
+        '</div>' +
+        '<input class="rt-title" type="text" data-f="title" maxlength="60" value="' + esc(r.title) +
+          '" placeholder="공부 내용 (예: 세무회계 문제풀이)" aria-label="' + (i + 1) + '번 공부 내용">' +
+        '<div class="rt-times">' +
+          '<label><span>시작</span><input type="time" data-f="start" value="' + esc(r.start || '') +
+            '" aria-label="' + (i + 1) + '번 시작 시각"></label>' +
+          '<label class="rt-min"><span>분</span><input type="number" inputmode="numeric" min="1" max="600" step="1"' +
+            ' data-f="minutes" value="' + Math.round(Number(r.minutes) || 0) + '" aria-label="' + (i + 1) + '번 소요 시간(분)"></label>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function rtRowIndexOf(el){
+    var row = el && el.closest ? el.closest('.rt-row') : null;
+    return row ? Number(row.dataset.i) : -1;
+  }
+  function rtSyncField(el){
+    var f = el && el.getAttribute ? el.getAttribute('data-f') : null;
+    if (!f || !rtDraft) return;
+    var i = rtRowIndexOf(el);
+    if (i < 0 || !rtDraft[i]) return;
+    if (f === 'minutes'){
+      var v = Math.round(Number(el.value));
+      rtDraft[i].minutes = isFinite(v) ? v : rtDraft[i].minutes;
+    } else {
+      rtDraft[i][f] = el.value;
+    }
+    rtUpdateSummary();
+  }
+  /* 저장 누를 때 입력 중인 값을 한 번 더 읽어 온다 */
+  function rtCollect(){
+    if (!rtDraft) return;
+    Array.prototype.forEach.call($('rtList').querySelectorAll('.rt-row'), function(row){
+      var i = Number(row.dataset.i);
+      if (!rtDraft[i]) return;
+      var ti = row.querySelector('[data-f="title"]');
+      var mi = row.querySelector('[data-f="minutes"]');
+      var si = row.querySelector('[data-f="subject"]');
+      var sti = row.querySelector('[data-f="start"]');
+      if (ti) rtDraft[i].title = ti.value;
+      if (mi) rtDraft[i].minutes = Math.round(Number(mi.value));
+      if (si) rtDraft[i].subject = si.value;
+      if (sti) rtDraft[i].start = sti.value;
+    });
+  }
+  function rtFlash(i, field){
+    var row = $('rtList').querySelector('.rt-row[data-i="' + i + '"]');
+    if (!row) return;
+    var el = row.querySelector('[data-f="' + field + '"]');
+    if (!el) return;
+    el.classList.add('err');
+    try { el.focus(); } catch (e) {}
+    try { row.scrollIntoView({ block:'nearest' }); } catch (e) {}
+    setTimeout(function(){ el.classList.remove('err'); }, 1500);
+  }
+  function rtValidate(){
+    if (!rtDraft || !rtDraft.length){ toast('항목이 최소 1개 필요해요'); return false; }
+    for (var i = 0; i < rtDraft.length; i++){
+      var r = rtDraft[i];
+      if (!String(r.title || '').trim()){ rtFlash(i, 'title'); return false; }
+      var m = Math.round(Number(r.minutes));
+      if (!(m > 0 && m <= 600)){ rtFlash(i, 'minutes'); return false; }
+    }
+    return true;
+  }
+
+  function saveRoutine(applyToday){
+    if (!rtDraft) return;
+    rtCollect();
+    if (!rtValidate()) return;
+    state.routineTemplate = normalizeRoutine(rtDraft);
+    commit();
+    var st = routineStats(state.routineTemplate);
+    rtClose();
+
+    if (!applyToday){
+      toast('기본 루틴 ' + st.n + '개(' + st.text + ')를 저장했어요');
+      return;
+    }
+    var d = day();
+    var progressed = d.tasks.some(function(t){ return t.done || elapsedOf(t, Date.now()) > 0; });
+    if (!d.tasks.length || !progressed){
+      replaceWithRoutine();
+      toast('저장하고 오늘 목록에 ' + st.n + '개를 넣었어요');
+      return;
+    }
+    openConfirm('오늘 목록 바꾸기',
+      '오늘 할 일 ' + d.tasks.length + '개를 새 기본 루틴 ' + st.n + '개로 바꿀까요? 지금 목록의 완료 표시는 사라져요.',
+      '바꾸기', function(){
+        replaceWithRoutine();
+        toast('오늘 목록을 새 루틴으로 바꿨어요');
+      }, true);
+  }
+
+  function bindRoutineEditor(){
+    if (!$('rtOverlay')) return;
+    $('btnRoutineEdit').addEventListener('click', rtOpen);
+    $('rtClose').addEventListener('click', rtClose);
+    $('rtCancel').addEventListener('click', rtClose);
+    $('rtSave').addEventListener('click', function(){ saveRoutine(false); });
+    $('rtSaveApply').addEventListener('click', function(){ saveRoutine(true); });
+    $('rtReset').addEventListener('click', function(){
+      rtDraft = defaultRoutine();
+      renderRoutineEditor();
+      toast('초기값 ' + rtDraft.length + '개로 되돌렸어요 · 저장을 눌러야 적용돼요');
+    });
+    $('rtAdd').addEventListener('click', function(){
+      if (!rtDraft) return;
+      if (rtDraft.length >= 40){ toast('항목은 40개까지만 넣을 수 있어요'); return; }
+      rtDraft.push({ title:'새 할 일', minutes:60, subject:'etc', start:'' });
+      renderRoutineEditor();
+      var list = $('rtList');
+      list.scrollTop = list.scrollHeight;
+      var rows = list.querySelectorAll('.rt-row');
+      var last = rows[rows.length - 1];
+      var ti = last && last.querySelector('[data-f="title"]');
+      if (ti){ try { ti.focus(); ti.select(); } catch (e) {} }
+    });
+
+    ['input','change'].forEach(function(ev){
+      $('rtList').addEventListener(ev, function(e){
+        if (e.target && e.target.getAttribute && e.target.getAttribute('data-f')) rtSyncField(e.target);
+      });
+    });
+    $('rtList').addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('button[data-a]') : null;
+      if (!b || !rtDraft) return;
+      var i = rtRowIndexOf(b);
+      if (i < 0) return;
+      var a = b.getAttribute('data-a');
+      if (a === 'up' && i > 0){
+        var u = rtDraft[i - 1]; rtDraft[i - 1] = rtDraft[i]; rtDraft[i] = u;
+        renderRoutineEditor();
+        var upEl = $('rtList').querySelector('.rt-row[data-i="' + (i - 1) + '"] button[data-a="up"]');
+        if (upEl){ try { upEl.focus(); } catch (err) {} }
+      } else if (a === 'down' && i < rtDraft.length - 1){
+        var dn = rtDraft[i + 1]; rtDraft[i + 1] = rtDraft[i]; rtDraft[i] = dn;
+        renderRoutineEditor();
+        var dnEl = $('rtList').querySelector('.rt-row[data-i="' + (i + 1) + '"] button[data-a="down"]');
+        if (dnEl){ try { dnEl.focus(); } catch (err) {} }
+      } else if (a === 'del'){
+        if (rtDraft.length <= 1) return;
+        rtDraft.splice(i, 1);
+        renderRoutineEditor();
+      }
+    });
+    $('rtOverlay').addEventListener('click', function(e){ if (e.target === $('rtOverlay')) rtClose(); });
   }
 
   /* ════════════════ 전체 렌더 ════════════════ */
@@ -1823,9 +2203,10 @@
 
     $('btnSeed').addEventListener('click', function(){
       var d = day();
+      var st = routineStats(templateList());
       if (!d.tasks.length){ replaceWithRoutine(); return; }
       openConfirm('기본 루틴 불러오기',
-        '지금 목록을 지우고 기본 공부 루틴 6개(6시간 30분)로 바꿀까요?',
+        '지금 목록을 지우고 기본 공부 루틴 ' + st.n + '개(' + st.text + ')로 바꿀까요?',
         '불러오기', function(){ replaceWithRoutine(); });
     });
     $('btnClearAll').addEventListener('click', function(){
@@ -1836,11 +2217,17 @@
     });
 
     overlay.addEventListener('click', function(e){ if (e.target === overlay) closeSheet(); });
+    bindRoutineEditor();
 
     document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape'){
+        if ($('rtOverlay') && !$('rtOverlay').hidden){ rtClose(); return; }
+        if (e.target && e.target.matches && e.target.matches('input,select,textarea,button,a')) return;
+        closeSheet();
+        return;
+      }
       if (e.target && e.target.matches && e.target.matches('input,select,textarea,button,a')) return;
-      if (e.key === 'Escape'){ closeSheet(); return; }
-      if (e.code === 'Space' && overlay.hidden){ e.preventDefault(); togglePlay(); }
+      if (e.code === 'Space' && overlay.hidden && $('rtOverlay').hidden){ e.preventDefault(); togglePlay(); }
     });
 
     document.addEventListener('pointerdown', ensureAudio, { once:true, passive:true });
@@ -2304,8 +2691,11 @@
   try { initSound(); } catch (err) {}
 
   state.selectedDate = todayKey();   /* 다시 열면 오늘 날짜로 시작 */
+  var hadTodayAtOpen = !!state.days[state.selectedDate];
   normalizeAll();
   pruneSessions();
+  var seededTodayAtOpen = seedToday(hadTodayAtOpen);
+  if (seededTodayAtOpen) stamp();
   renderDateLabel();
   syncSettings();
   renderAll();
