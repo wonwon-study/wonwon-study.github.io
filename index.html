@@ -20,6 +20,7 @@
     --red-deep:#c23422;
     --green:#1e7a67;
     --green-soft:#e9f4f1;
+    --amber:#c2620f;
     --accent:#2f6bed;
   }
   *{box-sizing:border-box}
@@ -133,6 +134,7 @@
     color:#16181d;transition:color .2s ease;
   }
   .digital.urgent{color:var(--red)}
+  .digital.overtime{color:var(--amber)}
   .digital.done{color:var(--green)}
   .digital.all{font-size:34px;letter-spacing:-.01em}
   .digital.muted{color:#b9bcc4}
@@ -140,6 +142,8 @@
     text-align:center;margin-top:9px;font-size:13px;color:var(--muted);
     font-variant-numeric:tabular-nums;letter-spacing:-.005em;min-height:18px;
   }
+  .time-meta.over{color:var(--amber);font-weight:700}
+  .actual.over{color:#c2620f;font-weight:700}
 
   .actions{display:flex;gap:10px;justify-content:center;margin-top:16px}
   .pill{
@@ -293,6 +297,8 @@
 
   .card.sec{margin-top:12px;padding:16px 16px 18px}
   .card.sec h3{margin:0 0 12px;font-size:14px;font-weight:750;letter-spacing:-.015em;color:#2a2d34}
+  .card.sec h3 .h3sub{font-size:11px;font-weight:700;color:#b0b4bc;margin-left:5px;letter-spacing:0}
+  .memo-read{font-size:13.5px;line-height:1.65;color:#4a4f58;white-space:pre-wrap;word-break:break-word}
   .srow{display:flex;align-items:center;gap:10px;padding:9px 0}
   .srow .badge{flex:0 0 auto;min-width:70px;justify-content:center}
   .scol{flex:1;min-width:0}
@@ -313,6 +319,69 @@
   .crow .cdiff.none{color:#c6c9d0}
   .sumempty{padding:22px 4px;text-align:center;font-size:13px;color:#a5a9b2;line-height:1.7}
   .sumdate{font-size:12px;color:#a5a9b2;margin:0 6px 9px;font-variant-numeric:tabular-nums}
+
+  /* ─── 요약: 기간 세그먼트 · 날짜 이동 · CSV ─── */
+  .segwrap{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 4px 10px}
+  .seg{display:inline-flex;background:#eaeaef;border-radius:12px;padding:3px;gap:2px}
+  .segbtn{appearance:none;border:0;background:transparent;border-radius:9px;padding:7px 15px;
+    font-size:13px;font-weight:750;color:#71767f;transition:background .15s ease,color .15s ease}
+  .segbtn.on{background:#fff;color:#1a1c21;box-shadow:0 1px 3px rgba(16,18,26,.18)}
+  .csvbtn{appearance:none;border:1px solid #e2e2e8;background:#fff;border-radius:11px;padding:8px 11px;
+    font-size:12px;font-weight:750;color:#3d424b;letter-spacing:-.01em;white-space:nowrap;
+    box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .csvbtn:active{background:#f6f6f9}
+  .datenav{display:flex;align-items:center;gap:7px;margin:0 2px 11px}
+  .datenav .navbtn{width:30px;height:30px;flex:0 0 30px;font-size:16px}
+  .sumlabel{flex:1;text-align:center;font-size:13.5px;font-weight:750;color:#2a2d34;
+    letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+  .todaybtn{appearance:none;border:0;background:#eef1fa;color:#4a6ec9;border-radius:999px;
+    padding:6px 9px;font-size:11px;font-weight:750;white-space:nowrap}
+
+  /* 요일별 막대 */
+  .wrow{display:flex;align-items:center;gap:9px;padding:6px 0}
+  .wday{flex:0 0 20px;font-size:12px;font-weight:750;color:#8b909a}
+  .wday.today{color:var(--green)}
+  .wtrack{flex:1;height:13px;border-radius:8px;background:#f2f2f5;overflow:hidden}
+  .wtrack i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#57b8a2,#1e7a67);transition:width .4s ease}
+  .wtrack i.zero{background:transparent}
+  .wval{flex:0 0 58px;text-align:right;font-size:12px;font-weight:700;color:#3d424b;font-variant-numeric:tabular-nums}
+  .wnum{flex:0 0 34px;text-align:right;font-size:11px;color:#b0b4bc;font-variant-numeric:tabular-nums}
+
+  /* 히트맵 */
+  .hhead{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:7px}
+  .hhead span{text-align:center;font-size:10.5px;font-weight:750;color:#b7bac1}
+  .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .hcell{min-height:38px;border-radius:10px;background:#f3f3f6;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:1px;font-variant-numeric:tabular-nums}
+  .hcell b{font-size:11.5px;font-weight:750;color:#6d727b}
+  .hcell i{font-style:normal;font-size:9.5px;font-weight:700;color:#5d7a73}
+  .hcell.empty{background:transparent}
+  .hcell.lv0 b{color:#c3c6cd}
+  .hcell.lv1{background:#e6f4f0}.hcell.lv2{background:#c8e9e1}.hcell.lv3{background:#8fd2c4}
+  .hcell.lv3 b,.hcell.lv3 i{color:#0d5148}
+  .hcell.lv4{background:#1e7a67}.hcell.lv4 b,.hcell.lv4 i{color:#eafaf6}
+  .hcell.today{box-shadow:0 0 0 2px #21242b inset}
+  .hlegend{display:flex;align-items:center;gap:5px;justify-content:flex-end;margin-top:9px;
+    font-size:10.5px;color:#a8acb4}
+  .hlegend i{width:14px;height:9px;border-radius:3px;display:block}
+
+  /* 일별 할 일 / 세션 로그 */
+  .dlrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+  .dlrow:first-of-type{border-top:0}
+  .dlrow .dmark{flex:0 0 14px;font-size:12px;color:#c3c6cd;text-align:center}
+  .dlrow.ok .dmark{color:var(--green)}
+  .dlrow .dname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;letter-spacing:-.01em}
+  .dlrow.ok .dname{color:#8b909a}
+  .dlrow .badge{flex:0 0 auto;font-size:10.5px;padding:2px 7px 3px}
+  .dlrow .dtime{flex:0 0 auto;font-size:11.5px;color:#8b909a;font-weight:700;font-variant-numeric:tabular-nums}
+  .sessrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+  .sessrow:first-of-type{border-top:0}
+  .sessrow .stime{flex:0 0 auto;font-variant-numeric:tabular-nums;color:#8b909a;font-weight:650;font-size:11.5px}
+  .sessrow .badge{flex:0 0 auto;font-size:10px;padding:2px 6px 3px}
+  .sessrow .sname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5a5f6a}
+  .sessrow .sdur{flex:0 0 auto;font-weight:750;color:#3d424b;font-variant-numeric:tabular-nums}
+  .goalchip{display:inline-flex;align-items:center;gap:5px;margin:9px 2px 0;padding:5px 10px 6px;border-radius:999px;
+    background:var(--green-soft);color:var(--green);font-size:11.5px;font-weight:750}
 
   /* ─── 가리소리 소리 전용 플레이어 ───────── */
   .snd-card{margin-top:12px;padding:15px 16px 16px}
@@ -690,10 +759,23 @@
 
   <!-- ══════ 요약 ══════ -->
   <section class="view" id="view-summary" role="tabpanel" aria-labelledby="tab-summary" hidden>
-    <div class="sumdate" id="sumDate">2026년 11월 28일 (금)</div>
+    <div class="segwrap">
+      <div class="seg" role="tablist" aria-label="통계 기간">
+        <button class="segbtn on" type="button" data-range="day" role="tab" aria-selected="true">일</button>
+        <button class="segbtn" type="button" data-range="week" role="tab" aria-selected="false">주</button>
+        <button class="segbtn" type="button" data-range="month" role="tab" aria-selected="false">월</button>
+      </div>
+      <button class="csvbtn" id="csvBtn" type="button">📊 내보내기 (CSV)</button>
+    </div>
+    <div class="datenav">
+      <button class="navbtn" id="sumPrev" type="button" aria-label="이전 기간">‹</button>
+      <div class="sumlabel" id="sumDate">2026년 11월 29일 (일)</div>
+      <button class="navbtn" id="sumNext" type="button" aria-label="다음 기간">›</button>
+      <button class="todaybtn" id="sumToday" type="button">오늘로</button>
+    </div>
     <div id="summaryBody"></div>
-    <div class="card sec memo">
-      <h3>오늘 한 줄 회고</h3>
+    <div class="card sec memo" id="memoCard">
+      <h3 id="memoTitle">오늘 한 줄 회고</h3>
       <textarea id="memoInput" rows="1" maxlength="200" placeholder="예) 오답 원인은 기간 계산 착오였다"></textarea>
       <div class="saved" id="memoSaved"></div>
     </div>
@@ -1067,7 +1149,7 @@
     pruneSessions();
   }
 
-  function day(key){
+  function dayOf(key){
     key = key || state.selectedDate;
     var d = state.days[key];
     if (!d || typeof d !== 'object'){
@@ -1077,6 +1159,7 @@
     if (!Array.isArray(d.tasks)) d.tasks = [];
     return d;
   }
+  function day(key){ return dayOf(key); }
   function findTask(id){
     var d = state.days[state.selectedDate];
     if (!d || !Array.isArray(d.tasks)) return null;
@@ -1102,6 +1185,7 @@
       allocSec: m * 60,
       remainingSec: m * 60,
       runStart: null,
+      overtimeAlerted: false,
       plannedStart: dateKey ? plannedMsOf(dateKey, o.start) : null,
       completedSec: null
     };
@@ -1114,13 +1198,13 @@
     if (t.done){
       t.runStart = null;
       t.remainingSec = 0;
+      t.overtimeAlerted = true;
       if (!isFinite(t.completedSec)) t.completedSec = 0;
     } else {
       if (!isFinite(t.remainingSec)) t.remainingSec = t.allocSec;
-      if (t.runStart && (t.remainingSec - (now - t.runStart) / 1000) <= 0){
-        t.remainingSec = 0;
-        t.runStart = null;
-      }
+      /* 계획 시간을 넘긴 초과 진행 상태(음수 remainingSec · runStart)는 그대로 살린다 */
+      var raw = t.remainingSec - (t.runStart ? (now - t.runStart) / 1000 : 0);
+      if (typeof t.overtimeAlerted !== 'boolean') t.overtimeAlerted = !(raw > 0);
     }
   }
 
@@ -1168,11 +1252,21 @@
 
   function normalizeAll(){
     var now = Date.now();
+    var today = todayKey();
     Object.keys(state.days).forEach(function(k){
       var d = state.days[k];
       if (!d || typeof d !== 'object'){ delete state.days[k]; return; }
       if (!Array.isArray(d.tasks)) d.tasks = [];
-      d.tasks.forEach(function(t){ normalizeTask(t, now); });
+      d.tasks.forEach(function(t){
+        normalizeTask(t, now);
+        /* 지난 날짜에 남아 있는 '진행 중' 타이머는 그 시점에서 닫는다.
+           (앱을 오래 켜 두고 날짜가 바뀌어 초과 시간이 무한정 늘어나는 것을 막기 위해 최대 12시간까지만 인정) */
+        if (k < today && t.runStart){
+          var raw = rawRemainingOf(t, now);
+          t.remainingSec = Math.max(raw, (t.allocSec || t.minutes * 60) - 12 * 3600);
+          t.runStart = null;
+        }
+      });
       var has = d.tasks.some(function(t){ return t.id === d.currentId; });
       if (!has){
         var first = null;
@@ -1207,16 +1301,26 @@
   }
 
   /* ════════════════ 시간 계산 ════════════════ */
-  function remainingOf(t, now){
+  /* 계획 시간 기준 남은 시간(초). 00:00을 지나면 음수로 내려간다 → 그 음수가 초과 시간 */
+  function rawRemainingOf(t, now){
     now = now || Date.now();
     var r = isFinite(t.remainingSec) ? t.remainingSec : (t.allocSec || t.minutes * 60);
     if (t.runStart) r -= (now - t.runStart) / 1000;
-    return Math.max(0, r);
+    return r;
   }
+  function remainingOf(t, now){
+    return Math.max(0, rawRemainingOf(t, now));
+  }
+  /* 계획 시간을 넘겨 더 공부한 시간(초). 초과 중이 아니면 0 */
+  function overtimeOf(t, now){
+    if (t.done) return 0;
+    return Math.max(0, -rawRemainingOf(t, now));
+  }
+  /* 실제로 공부한 시간(초). 계획 시간에 상한을 두지 않는다 → 계획 + 초과 */
   function elapsedOf(t, now){
     if (t.done) return Math.max(0, Number(t.completedSec) || 0);
     var alloc = t.allocSec || t.minutes * 60;
-    return clamp(alloc - remainingOf(t, now), 0, alloc);
+    return Math.max(0, alloc - rawRemainingOf(t, now));
   }
 
   /* ════════════════ 다이얼 ════════════════ */
@@ -1403,17 +1507,33 @@
     badge.style.background = sub.bg;
 
     var alloc = t.allocSec || t.minutes * 60;
-    var rem = t.done ? 0 : remainingOf(t, now);
+    var raw = t.done ? 0 : rawRemainingOf(t, now);
+    var rem = Math.max(0, raw);
+    var over = (t.done || raw >= 0) ? 0 : -raw;   /* 초과 집중 시간(초) */
+    var running = !!t.runStart;
     var digital = $('digital');
-    digital.textContent = fmtClock(rem);
-    digital.className = 'digital' + (t.done ? ' done' : (rem <= 0 ? ' urgent' : ''));
-    setSector(t.done ? 0 : rem / alloc);
+    if (over > 0){
+      /* 계획 시간 00:00을 지나면 중앙 숫자가 초과 시간(+MM:SS)으로 바뀌고 계속 흘러간다 */
+      digital.textContent = '+' + fmtClock(over);
+      digital.className = 'digital overtime';
+    } else {
+      digital.textContent = fmtClock(rem);
+      digital.className = 'digital' + (t.done ? ' done' : (rem <= 0 ? ' urgent' : ''));
+    }
+    setSector(t.done ? 0 : (over > 0 ? 1 : rem / alloc));
 
-    /* 예정 시간 / 배정 */
-    var meta = [];
+    /* 예정 시간 / 배정 / 초과 */
+    var meta = [], metaOver = false;
     if (t.done){
       meta.push('완료');
-      if (t.completedSec > 0) meta.push('실제 ' + fmtDur(t.completedSec));
+      if (t.completedSec > 0){
+        meta.push('실제 ' + fmtDur(t.completedSec));
+        if (t.completedSec > alloc + 30) meta.push('계획보다 +' + fmtDur(t.completedSec - alloc));
+      }
+    } else if (over > 0){
+      metaOver = true;
+      meta.push(running ? '초과 집중 중' : '초과 집중 (일시정지)');
+      meta.push('계획 ' + fmtDur(alloc) + ' 완료');
     } else if (t.plannedStart){
       meta.push(hhmm(t.plannedStart) + ' ~ ' + hhmm(t.plannedStart + alloc * 1000));
       meta.push(fmtDur(alloc));
@@ -1423,27 +1543,30 @@
       meta.push('배정 ' + fmtDur(alloc));
       if (t.remainingSec !== alloc) meta.push('남은 ' + fmtDur(rem));
     }
-    $('timeMeta').textContent = meta.join(' · ');
+    var metaEl = $('timeMeta');
+    metaEl.textContent = meta.join(' · ');
+    metaEl.className = 'time-meta' + (metaOver ? ' over' : '');
 
     btnDone.disabled = !!t.done;
     btnExtend.disabled = !!t.done;
 
-    var running = !!t.runStart;
     if (t.done) setPlay('다시 시작', false, false, 'restart');
-    else if (rem <= 0) setPlay('시간 종료', false, true, 'none');
     else if (running) setPlay('일시정지', true, false, 'pause');
+    else if (rem <= 0) setPlay('초과 계속', false, false, 'play');
     else setPlay(rem === alloc ? '시작' : '계속', false, false, 'play');
 
     /* 다음 할 일 */
     var nxt = nextIncomplete(t);
     if (nxt){
-      var src = t.done ? null : (t.plannedStart ? t.plannedStart + alloc * 1000 : now + rem * 1000);
+      var src = (t.done || over > 0) ? null
+        : (t.plannedStart ? t.plannedStart + alloc * 1000 : now + rem * 1000);
       $('nextUp').innerHTML = '다음: ' + (src ? '<b>' + hhmm(src) + '</b> ' : '') + esc(nxt.title);
     } else {
       $('nextUp').textContent = t.done ? '오늘 계획한 블록을 모두 마쳤어요' : '다음: 오늘 마지막 블록이에요';
     }
 
-    document.title = (t.done ? '✓ ' : (running ? fmtClock(rem) + ' · ' : '')) + t.title;
+    var clockTxt = over > 0 ? '+' + fmtClock(over) : fmtClock(rem);
+    document.title = (t.done ? '✓ ' : (running ? clockTxt + ' · ' : '')) + t.title;
   }
 
   /* ════════════════ 할 일 렌더 ════════════════ */
@@ -1469,9 +1592,11 @@
       var el = elapsedOf(t, now);
       var alloc = t.allocSec || t.minutes * 60;
       var extMin = Math.round((alloc - t.minutes * 60) / 60);
+      var overSec = t.done ? Math.max(0, (Number(t.completedSec) || 0) - alloc) : overtimeOf(t, now);
       var actualTxt = t.done
         ? (t.completedSec > 0 ? '실제 ' + fmtDur(t.completedSec) : '측정 없음')
         : (el > 0 ? '진행 ' + fmtDur(el) : '');
+      var overTxt = (actualTxt && overSec >= 60) ? '<span class="actual over">+' + fmtDur(overSec) + '</span>' : '';
       return '' +
         '<li class="task' + (t.done ? ' done' : '') + (cur ? ' current' : '') + '" data-id="' + t.id + '">' +
           '<button class="check' + (t.done ? ' on' : '') + '" data-act="check" aria-label="' +
@@ -1485,6 +1610,7 @@
               '<span class="badge" style="color:' + s.color + ';background:' + s.bg + '">' + s.label + '</span>' +
               '<span class="mins">' + t.minutes + '분' + (extMin > 0 ? ' +' + extMin : '') + '</span>' +
               (actualTxt ? '<span class="actual">' + actualTxt + '</span>' : '') +
+              overTxt +
               '<span class="tools">' +
                 '<button data-act="up" aria-label="위로 올리기"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
                 '<button data-act="down" aria-label="아래로 내리기"' + (i === tasks.length - 1 ? ' disabled' : '') + '>↓</button>' +
@@ -1497,58 +1623,181 @@
     }).join('');
   }
 
-  /* ════════════════ 요약 렌더 ════════════════ */
-  function renderSummary(){
-    var d = state.days[state.selectedDate];
-    var tasks = (d && d.tasks) ? d.tasks : [];
+  /* ════════════════ 요약 · 통계 렌더 (일 / 주 / 월) ════════════════ */
+  var GOAL_SEC = 9 * 3600;              /* 하루 목표 9시간 */
+  var sumRange = 'day';                 /* 'day' | 'week' | 'month' */
+  var sumAnchor = todayKey();           /* 통계 기준 날짜 */
+  var WEEKDAY = ['일','월','화','수','목','금','토'];
+  var SUB_KEYS = ['tax','fin','cost','law','lec','etc'];
+  var LEC_SUB = {id:'lec', label:'세법강의', color:'#0e7c76', bg:'#e2f3f1'};
+
+  function subOf(id){ return SUB[id] || (id === 'lec' ? LEC_SUB : SUB.etc); }
+  function subBadge(id){
+    var s = subOf(id);
+    return '<span class="badge" style="color:' + s.color + ';background:' + s.bg + '">' + s.label + '</span>';
+  }
+  function addDaysKey(key, n){
+    var d = parseYmd(key); d.setDate(d.getDate() + n); return ymd(d);
+  }
+  function weekStartKey(key){
+    var d = parseYmd(key);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   /* 월요일 시작 */
+    return ymd(d);
+  }
+  function monthKeysOf(key){
+    var d = parseYmd(key), y = d.getFullYear(), m = d.getMonth();
+    var last = new Date(y, m + 1, 0).getDate(), out = [];
+    for (var i = 1; i <= last; i++) out.push(ymd(new Date(y, m, i)));
+    return out;
+  }
+  function monthKeyOf(key){ var d = parseYmd(key); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  function pct100(a, b){ return b ? Math.min(100, Math.round(a / b * 100)) : 0; }
+  function sharePct(a, b){ return b ? Math.round(a / b * 100) : 0; }
+
+  function sessionsOf(key){
+    return (Array.isArray(state.sessions) ? state.sessions : []).filter(function(s){ return s && s.date === key; });
+  }
+
+  /* 하루 집계 — 저장된 할 일(elapsed)과 세션 로그 중 실제로 더 많이 기록된 쪽을 쓴다.
+     기존 days / sessions 구조만 읽으므로 예전 데이터와 그대로 호환된다. */
+  function dayStats(key){
     var now = Date.now();
-    var dd = parseYmd(state.selectedDate);
-    $('sumDate').textContent = dd.getFullYear() + '년 ' + (dd.getMonth() + 1) + '월 ' + dd.getDate() + '일 (' + DAYS[dd.getDay()] + ')';
+    var d = state.days[key];
+    var tasks = (d && Array.isArray(d.tasks)) ? d.tasks : [];
+    var per = {}, ses = {}, planned = 0, done = 0, pending = 0, taskTotal = 0;
+    SUB_KEYS.forEach(function(k){ per[k] = 0; ses[k] = 0; });
+    tasks.forEach(function(t){
+      var el = elapsedOf(t, now);
+      var sid = per.hasOwnProperty(t.subject) ? t.subject : 'etc';
+      per[sid] += el; taskTotal += el;
+      planned += (t.allocSec || t.minutes * 60);
+      if (t.done) done++; else pending++;
+    });
+    var sesTotal = 0;
+    var list = sessionsOf(key);
+    list.forEach(function(s){
+      var sec = Math.max(0, Number(s.durationSec) || 0);
+      var sid = ses.hasOwnProperty(s.subject) ? s.subject : 'etc';
+      ses[sid] += sec; sesTotal += sec;
+    });
+    SUB_KEYS.forEach(function(k){ per[k] = Math.max(per[k], ses[k]); });
+    return {key:key, tasks:tasks, total:Math.max(taskTotal, sesTotal), per:per, planned:planned,
+            done:done, pending:pending, taskTotal:taskTotal, sessionTotal:sesTotal, sessions:list,
+            memo:(d && typeof d.memo === 'string') ? d.memo : ''};
+  }
 
-    var doneTasks = tasks.filter(function(t){ return t.done; });
-    var plannedSec = tasks.reduce(function(a, t){ return a + (t.allocSec || t.minutes * 60); }, 0);
-    var actualSec = tasks.reduce(function(a, t){ return a + elapsedOf(t, now); }, 0);
-    var pct = tasks.length ? Math.round(doneTasks.length / tasks.length * 100) : 0;
-    var tpct = plannedSec ? Math.min(100, Math.round(actualSec / plannedSec * 100)) : 0;
+  function rangeKeys(){
+    if (sumRange === 'week'){
+      var s = weekStartKey(sumAnchor), out = [];
+      for (var i = 0; i < 7; i++) out.push(addDaysKey(s, i));
+      return out;
+    }
+    if (sumRange === 'month') return monthKeysOf(sumAnchor);
+    return [sumAnchor];
+  }
 
-    var html = '' +
-      '<div class="sumtop">' +
-        '<div class="stat">' +
-          '<div class="lab">완료한 할 일</div>' +
-          '<div class="big">' + doneTasks.length + '<em>/ ' + tasks.length + '</em></div>' +
-          '<div class="note">' + (tasks.length ? (tasks.length - doneTasks.length) + '개 남음' : '계획 없음') + '</div>' +
-          '<div class="track"><i style="width:' + pct + '%"></i></div>' +
-        '</div>' +
-        '<div class="stat">' +
-          '<div class="lab">실제 집중 시간</div>' +
-          '<div class="big" style="font-size:21px">' + (actualSec > 0 ? fmtDur(actualSec) : '0분') + '</div>' +
-          '<div class="note">목표 ' + (plannedSec ? fmtDur(plannedSec) : '0분') + ' · ' + tpct + '%</div>' +
-          '<div class="track"><i class="red" style="width:' + tpct + '%"></i></div>' +
-        '</div>' +
-      '</div>';
+  function sumStats(keys){
+    var tot = 0, per = {}, done = 0, pending = 0, planned = 0, studyDays = 0;
+    SUB_KEYS.forEach(function(k){ per[k] = 0; });
+    keys.forEach(function(k){
+      var s = dayStats(k);
+      tot += s.total; planned += s.planned; done += s.done; pending += s.pending;
+      if (s.total > 0) studyDays++;
+      SUB_KEYS.forEach(function(x){ per[x] += s.per[x]; });
+    });
+    return {total:tot, per:per, done:done, pending:pending, planned:planned, studyDays:studyDays};
+  }
 
-    /* 과목별 */
-    var rows = SUBJECTS.map(function(s){
-      var ts = tasks.filter(function(t){ return t.subject === s.id; });
-      if (!ts.length) return '';
-      var pl = ts.reduce(function(a, t){ return a + (t.allocSec || t.minutes * 60); }, 0);
-      var ac = ts.reduce(function(a, t){ return a + elapsedOf(t, now); }, 0);
-      var done = ts.filter(function(t){ return t.done; }).length;
+  function statCard(lab, big, note, width, cls){
+    return '<div class="stat">' +
+      '<div class="lab">' + lab + '</div>' +
+      '<div class="big">' + big + '</div>' +
+      '<div class="note">' + note + '</div>' +
+      '<div class="track"><i' + (cls ? ' class="' + cls + '"' : '') + ' style="width:' + Math.min(100, Math.max(0, width)) + '%"></i></div>' +
+    '</div>';
+  }
+
+  function subjectRowsHtml(per, total){
+    var rows = SUBJECTS.map(function(s){ return {id:s.id, sec:per[s.id] || 0}; });
+    if ((per.lec || 0) > 0) rows.push({id:'lec', sec:per.lec});
+    rows = rows.filter(function(r){ return r.sec > 0; });
+    if (!rows.length) return '<div class="sumempty">기록된 공부 시간이 없어요</div>';
+    var maxSec = rows.reduce(function(a, r){ return Math.max(a, r.sec); }, 1);
+    return rows.map(function(r){
+      var s = subOf(r.id);
       return '<div class="srow">' +
-          '<span class="badge" style="color:' + s.color + ';background:' + s.bg + '">' + s.label + '</span>' +
-          '<div class="scol">' +
-            '<div class="sbar"><i style="width:' + (pl ? Math.min(100, ac / pl * 100) : 0) + '%;background:' + s.color + '"></i></div>' +
-            '<div class="scap">' + done + '/' + ts.length + ' 완료 · 계획 ' + fmtDur(pl) + '</div>' +
-          '</div>' +
-          '<span class="sval">' + fmtDur(ac) + '</span>' +
-        '</div>';
+        '<span class="badge" style="color:' + s.color + ';background:' + s.bg + '">' + s.label + '</span>' +
+        '<div class="scol">' +
+          '<div class="sbar"><i style="width:' + Math.max(3, r.sec / maxSec * 100) + '%;background:' + s.color + '"></i></div>' +
+          '<div class="scap">' + sharePct(r.sec, total) + '% · ' + fmtDur(r.sec) + '</div>' +
+        '</div>' +
+        '<span class="sval">' + fmtDur(r.sec) + '</span>' +
+      '</div>';
     }).join('');
+  }
 
-    html += '<div class="card sec"><h3>과목별</h3>' + (rows || '<div class="sumempty">오늘 계획한 과목이 없어요</div>') + '</div>';
+  /* ── 일 ── */
+  function dayHtml(key){
+    var s = dayStats(key);
+    var goalPct = pct100(s.total, GOAL_SEC);
+    var n = s.done + s.pending;
+    var donePct = n ? Math.round(s.done / n * 100) : 0;
+    var html = '<div class="sumtop">' +
+      statCard('총 공부시간', s.total > 0 ? fmtDur(s.total) : '0분', '목표 9시간 · ' + goalPct + '%', goalPct, '') +
+      statCard('완료한 할 일', s.done + '<em>/ ' + n + '</em>',
+        n ? (s.pending ? s.pending + '개 남음' : '모두 완료') : '계획 없음', donePct, 'red') +
+    '</div>';
 
-    /* 계획 vs 실제 */
-    var cmp = doneTasks.slice().sort(function(a, b){ return (a.doneAt || 0) - (b.doneAt || 0); });
-    var cmpHtml = '';
+    if (!s.tasks.length && !s.sessions.length){
+      html += '<div class="card sec"><div class="sumempty">이 날은 기록이 없어요.<br>타이머로 공부하면 여기에 쌓입니다.</div></div>';
+      return html;
+    }
+
+    if (goalPct >= 100) html += '<div class="goalchip">✓ 목표 9시간을 채웠어요</div>';
+    else if (s.total > 0) html += '<div class="goalchip" style="background:#f4f4f7;color:#71767f">목표까지 ' + fmtDur(GOAL_SEC - s.total) + ' 남음</div>';
+
+    html += '<div class="card sec"><h3>과목별 투자시간</h3>' + subjectRowsHtml(s.per, s.total) + '</div>';
+
+    /* 할 일 완료/미완료 */
+    var taskHtml = '';
+    if (s.tasks.length){
+      taskHtml = s.tasks.map(function(t){
+        var el = elapsedOf(t, Date.now());
+        var alloc = t.allocSec || t.minutes * 60;
+        var right = t.done
+          ? (t.completedSec > 0 ? fmtDur(t.completedSec) : '완료')
+          : (el > 0 ? fmtDur(el) : '계획 ' + fmtDur(alloc));
+        return '<div class="dlrow' + (t.done ? ' ok' : '') + '">' +
+          '<span class="dmark">' + (t.done ? '✓' : '○') + '</span>' +
+          '<span class="dname">' + esc(t.title) + '</span>' +
+          subBadge(t.subject) +
+          '<span class="dtime">' + right + '</span>' +
+        '</div>';
+      }).join('');
+    } else {
+      taskHtml = '<div class="sumempty">이 날은 할 일 기록이 없어요</div>';
+    }
+    html += '<div class="card sec"><h3>할 일 <span class="h3sub">완료 ' + s.done + ' · 미완료 ' + s.pending + '</span></h3>' + taskHtml + '</div>';
+
+    /* 세션 로그 (기록이 있을 때만) */
+    if (s.sessions.length){
+      var tmp = s.sessions.slice().sort(function(a, b){
+        return String(a.startedAtIso).localeCompare(String(b.startedAtIso));
+      }).map(function(x){
+        var a = Date.parse(x.startedAtIso), b = Date.parse(x.endedAtIso);
+        return '<div class="sessrow">' +
+          '<span class="stime">' + (isFinite(a) ? hhmm(a) : '—') + '~' + (isFinite(b) ? hhmm(b) : '—') + '</span>' +
+          subBadge(x.subject) +
+          '<span class="sname">' + esc(String(x.blockTitle || '')) + '</span>' +
+          '<span class="sdur">' + fmtDur(Math.max(0, Number(x.durationSec) || 0)) + (x.completed ? ' ✓' : '') + '</span>' +
+        '</div>';
+      }).join('');
+      html += '<div class="card sec"><h3>세션 로그 <span class="h3sub">' + s.sessions.length + '개</span></h3>' + tmp + '</div>';
+    }
+
+    /* 계획 vs 실제 (완료한 할 일) */
+    var cmp = s.tasks.filter(function(t){ return t.done; }).slice().sort(function(a, b){ return (a.doneAt || 0) - (b.doneAt || 0); });
+    var cmpHtml;
     if (cmp.length){
       cmpHtml = '<div class="crow head"><span>할 일</span><span class="cnum">계획</span><span class="cnum">실제</span><span class="cdiff">차이</span></div>' +
         cmp.map(function(t){
@@ -1568,12 +1817,224 @@
               '<span class="cdiff ' + cls + '">' + diffTxt + '</span>' +
             '</div>';
         }).join('');
-    } else {
-      cmpHtml = '<div class="sumempty">아직 완료한 할 일이 없어요.<br>타이머로 한 블록을 마치면 여기에 비교가 쌓입니다.</div>';
+      html += '<div class="card sec"><h3>계획 vs 실제</h3>' + cmpHtml + '</div>';
     }
-    html += '<div class="card sec"><h3>계획 vs 실제</h3>' + cmpHtml + '</div>';
 
-    $('summaryBody').innerHTML = html;
+    return html;
+  }
+
+  /* ── 주 ── */
+  function weekHtml(){
+    var keys = rangeKeys();
+    var stats = keys.map(dayStats);
+    var tot = sumStats(keys);
+    var start = keys[0], end = keys[6];
+    var d0 = parseYmd(start), d1 = parseYmd(end);
+    var maxSec = stats.reduce(function(a, s){ return Math.max(a, s.total); }, 1);
+    var goalWeek = GOAL_SEC * 7;
+
+    var html = '<div class="sumtop">' +
+      statCard('주간 총 공부시간', tot.total > 0 ? fmtDur(tot.total) : '0분',
+        '주간 목표 63시간 · ' + pct100(tot.total, goalWeek) + '%', pct100(tot.total, goalWeek), '') +
+      statCard('일평균 공부시간', fmtDur(tot.total / 7),
+        '공부한 날 ' + tot.studyDays + '일 · 완료 ' + tot.done + '개', Math.round(tot.studyDays / 7 * 100), 'red') +
+    '</div>';
+
+    html += '<div class="card sec"><h3>요일별 <span class="h3sub">' +
+      (d0.getMonth() + 1) + '/' + d0.getDate() + ' ~ ' + (d1.getMonth() + 1) + '/' + d1.getDate() + '</span></h3>' +
+      stats.map(function(s, i){
+        var d = parseYmd(s.key);
+        return '<div class="wrow">' +
+          '<span class="wday' + (s.key === todayKey() ? ' today' : '') + '">' + WEEKDAY[d.getDay()] + '</span>' +
+          '<span class="wtrack"><i' + (s.total > 0 ? '' : ' class="zero"') + ' style="width:' +
+            (s.total > 0 ? Math.max(3, s.total / maxSec * 100) : 0) + '%"></i></span>' +
+          '<span class="wval">' + (s.total > 0 ? fmtDur(s.total) : '—') + '</span>' +
+          '<span class="wnum">' + (d.getMonth() + 1) + '/' + d.getDate() + '</span>' +
+        '</div>';
+      }).join('') + '</div>';
+
+    html += '<div class="card sec"><h3>과목별 합계</h3>' + subjectRowsHtml(tot.per, tot.total) + '</div>';
+    return html;
+  }
+
+  /* ── 월 ── */
+  function monthHtml(){
+    var keys = monthKeysOf(sumAnchor);
+    var tot = sumStats(keys);
+    var byDay = {};
+    keys.forEach(function(k){ byDay[k] = dayStats(k); });
+    var avg = tot.studyDays ? tot.total / tot.studyDays : 0;
+    var dd = parseYmd(sumAnchor);
+    var maxSec = keys.reduce(function(a, k){ return Math.max(a, byDay[k].total); }, 1);
+
+    var html = '<div class="sumtop">' +
+      statCard('월간 총 공부시간', tot.total > 0 ? fmtDur(tot.total) : '0분',
+        '공부한 날 ' + tot.studyDays + '일', Math.round(tot.studyDays / keys.length * 100), '') +
+      statCard('일평균 공부시간', fmtDur(avg),
+        '완료 ' + tot.done + '개 · 미완료 ' + tot.pending + '개', pct100(tot.total, GOAL_SEC * tot.studyDays || 1), 'red') +
+    '</div>';
+
+    /* 히트맵 */
+    var lead = (parseYmd(keys[0]).getDay() + 6) % 7;
+    var cells = '';
+    for (var i = 0; i < lead; i++) cells += '<div class="hcell empty"></div>';
+    keys.forEach(function(k){
+      var s = byDay[k], mins = Math.round(s.total / 60);
+      var lv = !mins ? 0 : (mins < 60 ? 1 : (mins < 180 ? 2 : (mins < 360 ? 3 : 4)));
+      cells += '<div class="hcell lv' + lv + (k === todayKey() ? ' today' : '') + '">' +
+        '<b>' + Number(k.slice(8)) + '</b>' +
+        (mins ? '<i>' + (mins >= 60 ? (mins / 60).toFixed(mins % 60 ? 1 : 0) + 'h' : mins + 'm') + '</i>' : '') +
+      '</div>';
+    });
+    var heads = ['월','화','수','목','금','토','일'].map(function(w){ return '<span>' + w + '</span>'; }).join('');
+    html += '<div class="card sec"><h3>날짜별 히트맵</h3>' +
+      '<div class="hhead">' + heads + '</div><div class="heat">' + cells + '</div>' +
+      '<div class="hlegend"><span>0</span><i style="background:#e6f4f0"></i><i style="background:#c8e9e1"></i>' +
+        '<i style="background:#8fd2c4"></i><i style="background:#1e7a67"></i><span>9h+</span></div>' +
+      '</div>';
+
+    /* 주별 합계 */
+    var weeks = {};
+    keys.forEach(function(k){
+      var ws = weekStartKey(k);
+      weeks[ws] = (weeks[ws] || 0) + byDay[k].total;
+    });
+    var wkKeys = Object.keys(weeks).sort();
+    var wkMax = wkKeys.reduce(function(a, k){ return Math.max(a, weeks[k]); }, 1);
+    var mFirst = keys[0];
+    html += '<div class="card sec"><h3>주별 합계</h3>' +
+      wkKeys.map(function(k, i){
+        var from = (k < mFirst) ? mFirst : k;
+        var d = parseYmd(from);
+        return '<div class="wrow">' +
+          '<span class="wday" style="flex:0 0 34px">' + (i + 1) + '주</span>' +
+          '<span class="wtrack"><i' + (weeks[k] > 0 ? '' : ' class="zero"') + ' style="width:' +
+            (weeks[k] > 0 ? Math.max(3, weeks[k] / wkMax * 100) : 0) + '%"></i></span>' +
+          '<span class="wval">' + (weeks[k] > 0 ? fmtDur(weeks[k]) : '—') + '</span>' +
+          '<span class="wnum">' + (d.getMonth() + 1) + '/' + d.getDate() + '~</span>' +
+        '</div>';
+      }).join('') + '</div>';
+
+    /* 일별 리스트 (공부한 날만) */
+    var active = keys.filter(function(k){ return byDay[k].total > 0 || byDay[k].done > 0; });
+    html += '<div class="card sec"><h3>일별 기록</h3>' +
+      (active.length ? active.map(function(k){
+        var s = byDay[k], d = parseYmd(k);
+        return '<div class="dlrow">' +
+          '<span class="dmark" style="flex:0 0 42px;text-align:left;color:#8b909a">' + (d.getMonth() + 1) + '/' + d.getDate() + '</span>' +
+          '<span class="dname">' + (s.memo ? esc(s.memo) : (s.done ? '완료 ' + s.done + '개' : '기록')) + '</span>' +
+          '<span class="dtime">' + fmtDur(s.total) + '</span>' +
+        '</div>';
+      }).join('') : '<div class="sumempty">이 달에는 아직 기록이 없어요</div>') + '</div>';
+
+    html += '<div class="card sec"><h3>과목별 합계</h3>' + subjectRowsHtml(tot.per, tot.total) + '</div>';
+    return html;
+  }
+
+  function renderSummary(){
+    document.querySelectorAll('.segbtn').forEach(function(b){
+      var on = b.dataset.range === sumRange;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var memoCard = $('memoCard');
+    if (memoCard) memoCard.hidden = (sumRange !== 'day');
+    var label = $('sumDate');
+    if (sumRange === 'week'){
+      var s0 = weekStartKey(sumAnchor), s1 = addDaysKey(s0, 6);
+      var a = parseYmd(s0), b = parseYmd(s1);
+      label.textContent = a.getFullYear() + '년 ' + (a.getMonth() + 1) + '월 ' + a.getDate() + '일 ~ ' +
+        (b.getMonth() !== a.getMonth() ? (b.getMonth() + 1) + '월 ' : '') + b.getDate() + '일';
+      $('summaryBody').innerHTML = weekHtml();
+    } else if (sumRange === 'month'){
+      var c = parseYmd(sumAnchor);
+      label.textContent = c.getFullYear() + '년 ' + (c.getMonth() + 1) + '월';
+      $('summaryBody').innerHTML = monthHtml();
+    } else {
+      var d = parseYmd(sumAnchor);
+      label.innerHTML = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DAYS[d.getDay()] + ')' +
+        (sumAnchor === todayKey() ? '<span class="todaychip">오늘</span>' : '');
+      $('summaryBody').innerHTML = dayHtml(sumAnchor);
+    }
+    var tb = $('sumToday');
+    if (tb) tb.hidden = (sumAnchor === todayKey());
+    var mt = $('memoTitle');
+    if (mt){
+      var md = parseYmd(sumAnchor);
+      mt.textContent = (sumAnchor === todayKey() ? '오늘' : (md.getMonth() + 1) + '월 ' + md.getDate() + '일') + ' 한 줄 회고';
+    }
+  }
+
+  function setSumRange(v){
+    if (v !== 'day' && v !== 'week' && v !== 'month') return;
+    sumRange = v;
+    renderSummary();
+    syncMemo();
+  }
+
+  function shiftSum(dir){
+    if (sumRange === 'day') sumAnchor = addDaysKey(sumAnchor, dir);
+    else if (sumRange === 'week') sumAnchor = addDaysKey(sumAnchor, dir * 7);
+    else {
+      var d = parseYmd(sumAnchor);
+      d.setDate(1);
+      d.setMonth(d.getMonth() + dir);
+      sumAnchor = ymd(d);
+    }
+    renderSummary();
+    syncMemo();
+  }
+
+  /* ════════════════ CSV 내보내기 (UTF-8 BOM) ════════════════ */
+  function csvCell(v){
+    var s = (v == null) ? '' : String(v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function csvHead(){
+    return ['날짜','총공부시간(분)','세무회계','재무회계','원가회계','세법학','세법강의','기타','완료할일수','한줄회고'];
+  }
+  function buildCsv(){
+    var keys = rangeKeys();
+    var rows = keys.map(dayStats).filter(function(s){
+      return sumRange === 'day' || s.total > 0 || s.done > 0 || s.pending > 0 || s.memo;
+    });
+    var lines = [csvHead().map(csvCell).join(',')];
+    var t = {min:0, tax:0, fin:0, cost:0, law:0, lec:0, etc:0, done:0};
+    rows.forEach(function(s){
+      var m = Math.round(s.total / 60);
+      var cells = [s.key, m,
+        Math.round(s.per.tax / 60), Math.round(s.per.fin / 60), Math.round(s.per.cost / 60),
+        Math.round(s.per.law / 60), Math.round(s.per.lec / 60), Math.round(s.per.etc / 60),
+        s.done, s.memo];
+      t.min += m;
+      ['tax','fin','cost','law','lec','etc'].forEach(function(k){ t[k] += Math.round(s.per[k] / 60); });
+      t.done += s.done;
+      lines.push(cells.map(csvCell).join(','));
+    });
+    if (sumRange !== 'day' && rows.length){
+      lines.push([ '합계', t.min, t.tax, t.fin, t.cost, t.law, t.lec, t.etc, t.done, '' ].map(csvCell).join(','));
+    }
+    var name = sumRange === 'day' ? 'wonwon-study-' + sumAnchor + '.csv'
+      : sumRange === 'week' ? 'wonwon-study-week-' + weekStartKey(sumAnchor) + '.csv'
+      : 'wonwon-study-month-' + monthKeyOf(sumAnchor) + '.csv';
+    return {name:name, body:'\uFEFF' + lines.join('\r\n') + '\r\n', rows:rows.length};
+  }
+  function exportCsv(){
+    var f;
+    try { f = buildCsv(); } catch (e) { toast('CSV를 만들지 못했어요'); return; }
+    try {
+      var blob = new Blob([f.body], {type:'text/csv;charset=utf-8'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = f.name; a.rel = 'noopener'; a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {}
+      }, 600);
+      toast('CSV 내보냄 · ' + f.name + (f.rows ? ' (' + f.rows + '일)' : ''));
+    } catch (e) { toast('CSV 저장에 실패했어요'); }
   }
 
   /* ════════════════ 동작 ════════════════ */
@@ -1581,7 +2042,8 @@
     var t = currentTask();
     if (!t || !t.runStart) return;
     var now = Date.now();
-    t.remainingSec = remainingOf(t, now);
+    /* 초과 중이면 remainingSec는 음수 그대로(초과 시간 보존) */
+    t.remainingSec = rawRemainingOf(t, now);
     logSession(t, t.runStart, now, false);
     t.runStart = null;
     releaseWakeLock();
@@ -1595,9 +2057,12 @@
       pauseCurrent();
     } else {
       if (t.done) reopen(t);
-      if (remainingOf(t, Date.now()) <= 0) return;
-      if (!t.plannedStart) t.plannedStart = Date.now();
-      t.runStart = Date.now();
+      /* 계획 시간을 다 쓴 뒤에도 멈추지 않고 초과 시간을 이어서 잰다 */
+      var now = Date.now();
+      t.remainingSec = rawRemainingOf(t, now);
+      if (!t.plannedStart) t.plannedStart = now;
+      t.runStart = now;
+      if (t.remainingSec > 0) t.overtimeAlerted = false;
       requestWakeLock();
     }
     commit();
@@ -1615,6 +2080,7 @@
     t.done = true;
     t.doneAt = now;
     t.remainingSec = 0;
+    t.overtimeAlerted = true;
     releaseWakeLock();
   }
 
@@ -1624,6 +2090,7 @@
     t.completedSec = null;
     t.remainingSec = t.allocSec || t.minutes * 60;
     t.runStart = null;
+    t.overtimeAlerted = false;
   }
 
   function advanceCurrent(fromId){
@@ -1675,9 +2142,11 @@
     if (!t || t.done) return;
     var add = 600;
     var now = Date.now();
-    var rem = remainingOf(t, now);
+    /* 초과 중이면 음수 remaining을 그대로 두고 10분을 더한다 → 실제 공부 시간은 끊기지 않고 이어진다 */
+    var raw = rawRemainingOf(t, now);
     t.allocSec = (t.allocSec || t.minutes * 60) + add;
-    t.remainingSec = rem + add;
+    t.remainingSec = raw + add;
+    t.overtimeAlerted = !(t.remainingSec > 0);
     if (t.runStart){
       logSession(t, t.runStart, now, false);
       t.runStart = now;
@@ -1723,6 +2192,7 @@
     t.allocSec = alloc;
     if (!t.done){
       t.remainingSec = Math.max(0, alloc - el);
+      t.overtimeAlerted = !(t.remainingSec > 0);
       if (t.runStart) t.runStart = Date.now();
     } else {
       t.allocSec = t.minutes * 60;
@@ -2087,15 +2557,16 @@
 
   /* ════════════════ 한 줄 회고 ════════════════ */
   var memoTimer = null;
+  function memoKey(){ return (sumRange === 'day') ? sumAnchor : state.selectedDate; }
   function syncMemo(){
     var el = $('memoInput');
     if (!el) return;
-    var d0 = state.days[state.selectedDate];
+    var d0 = state.days[memoKey()];
     var v = (d0 && typeof d0.memo === 'string') ? d0.memo : '';
     if (document.activeElement !== el && el.value !== v) el.value = v;
   }
   function setMemo(v){
-    var d = day();
+    var d = dayOf(memoKey());
     var next = String(v == null ? '' : v).slice(0, 200);
     if ((typeof d.memo === 'string' ? d.memo : '') === next) return;
     d.memo = next;
@@ -2218,6 +2689,17 @@
 
     overlay.addEventListener('click', function(e){ if (e.target === overlay) closeSheet(); });
     bindRoutineEditor();
+
+    /* 요약 통계: 일/주/월 전환 · 기간 이동 · CSV */
+    document.querySelectorAll('.segbtn').forEach(function(b){
+      b.addEventListener('click', function(){ setSumRange(b.dataset.range); });
+    });
+    if ($('sumPrev')) $('sumPrev').addEventListener('click', function(){ shiftSum(-1); });
+    if ($('sumNext')) $('sumNext').addEventListener('click', function(){ shiftSum(1); });
+    if ($('sumToday')) $('sumToday').addEventListener('click', function(){
+      sumAnchor = todayKey(); renderSummary(); syncMemo();
+    });
+    if ($('csvBtn')) $('csvBtn').addEventListener('click', exportCsv);
 
     document.addEventListener('keydown', function(e){
       if (e.key === 'Escape'){
@@ -2610,11 +3092,9 @@
   function tick(){
     var now = Date.now();
     var t = currentTask();
-    if (t && t.runStart && remainingOf(t, now) <= 0){
-      logSession(t, t.runStart, now, false);
-      t.remainingSec = 0;
-      t.runStart = null;
-      releaseWakeLock();
+    /* 계획 시간 00:00 도달: 완료 알림(소리·진동)만 한 번 울리고, 타이머는 멈추지 않고 초과 시간을 계속 잰다 */
+    if (t && t.runStart && rawRemainingOf(t, now) <= 0 && !t.overtimeAlerted){
+      t.overtimeAlerted = true;
       chime();
       try { if (navigator.vibrate) navigator.vibrate([140, 90, 140]); } catch (e) {}
       commit();
