@@ -685,7 +685,7 @@
     <!-- 가리소리 소리 전용 플레이어 -->
     <div class="card snd-card">
       <div class="snd-top">
-        <div class="snd-title"><span class="em" aria-hidden="true">🎧</span>가리소리 백색소음</div>
+        <div class="snd-title"><span class="em" aria-hidden="true">🎧</span>백색소음 · 카페 소리</div>
         <span class="snd-state" id="sndState">대기 중</span>
       </div>
 
@@ -829,6 +829,14 @@
 
   /* ════════════════ 상수 ════════════════ */
   var STORE_KEY = 'wonwon.study.timer.v1';
+  /* 이 브라우저에 이전 기록이 있었는지 (없으면 '새 브라우저' → 클라우드 기록을 먼저 확인해야 한다) */
+  var HAD_STORE = (function(){
+    try { return localStorage.getItem(STORE_KEY) != null; } catch (e) { return true; }
+  })();
+  /* ?nosync=1 → Supabase study_sync 읽기·쓰기를 모두 끄다 (점검·테스트용) */
+  var NO_SYNC = (function(){
+    try { return /(?:^\?|&)nosync=1(?:&|$)/.test(String(location.search || '')); } catch (e) { return false; }
+  })();
   var SUBJECTS = [
     {id:'tax',  label:'세무회계',  color:'#2f6bed', bg:'#eaf1ff'},
     {id:'fin',  label:'재무회계',  color:'#7a4bcf', bg:'#f2ecfe'},
@@ -953,16 +961,20 @@
 
   var sync = {
     pushing: false, again: false, timer: null, pullTimer: null,
-    remoteMs: -1, ok: false, lastPushedMs: 0, started: false, pulling: false, bc: null
+    remoteMs: -1, ok: false, lastPushedMs: 0, started: false, pulling: false, bc: null,
+    pulled: false          /* 클라우드 상태를 한 번이라도 확인했는지 — 확인 전에는 절대 올리지 않는다 */
   };
   var netOk = (typeof navigator.onLine === 'boolean') ? navigator.onLine : true;
+  /* 오늘 목록을 기본 루틴으로 깔아 두었지만 아직 시각을 찍지 않은 상태 */
+  var seedPending = false;
 
   function setSyncStatus(mode){
     var chip = $('syncChip'), txt = $('syncText');
     if (!chip || !txt) return;
-    chip.className = 'syncchip' + (mode === 'live' ? ' live' : mode === 'saving' ? ' saving' : mode === 'off' ? ' off' : '');
+    chip.className = 'syncchip' + (mode === 'live' ? ' live' : mode === 'saving' ? ' saving' : (mode === 'off' || mode === 'nosync') ? ' off' : '');
     txt.textContent = mode === 'live' ? '실시간 동기화'
       : mode === 'saving' ? '저장 중…'
+      : mode === 'nosync' ? '동기화 꺼짐'
       : mode === 'off' ? (netOk ? '연결 안 됨' : '오프라인')
       : '연결 중…';
   }
@@ -995,11 +1007,11 @@
     };
   }
 
-  function adoptRemote(p){
+  function adoptRemote(p, force){
     if (!p || typeof p !== 'object') return false;
     var ms = Number(p.updatedAtMs) || 0;
-    if (!(ms > (state.updatedAtMs || 0))) return false;
-    if (sync.lastPushedMs === ms) return false;
+    if (!(ms > (state.updatedAtMs || 0)) && !force) return false;
+    if (sync.lastPushedMs === ms && ms > 0) return false;
     var keepDate = state.selectedDate;
     state.days = (p.days && typeof p.days === 'object' && !Array.isArray(p.days)) ? p.days : {};
     state.sessions = Array.isArray(p.sessions) ? p.sessions : [];
@@ -1030,6 +1042,7 @@
   }
 
   function pullOnce(){
+    if (NO_SYNC){ setSyncStatus('nosync'); return Promise.resolve('nosync'); }
     if (typeof navigator.onLine === 'boolean' && !navigator.onLine){
       netOk = false; setSyncStatus('off');
       return Promise.resolve('error');
@@ -1045,17 +1058,24 @@
       return r.json();
     }).then(function(rows){
       sync.pulling = false;
+      sync.pulled = true;
       netOk = true; sync.ok = true;
       var row = (rows && rows[0]) || null;
       var p = row ? row.payload : null;
       var ms = p ? (Number(p.updatedAtMs) || 0) : 0;
       sync.remoteMs = ms;
-      if (p && ms > (state.updatedAtMs || 0)){
-        if (adoptRemote(p)) return 'adopted';
+      /* 이 브라우저에 기록이 없던 상태(새 브라우저·새 기기)면 클라우드 기록이 기준이다.
+         클라우드 타임스탬프가 0이거나 로컬과 같아도 클라우드 쪽 기록을 먼저 받아들인다. */
+      var blankLocal = !HAD_STORE && !(state.updatedAtMs || 0);
+      if (p && (ms > (state.updatedAtMs || 0) || (blankLocal && payloadHasContent(p)))){
+        if (adoptRemote(p, blankLocal && !(ms > (state.updatedAtMs || 0)))){ seedPending = false; return 'adopted'; }
       }
       /* 클라우드가 비었거나 로컬이 더 최신 → 로컬 기록을 올린다 */
       if (hasContent()){
-        if (!state.updatedAtMs){ stamp(); save(); }
+        /* 오늘 목록을 기본 루틴으로 깔아 둔 상태(seedPending)면,
+           클라우드가 더 새롭지 않다는 것을 확인한 지금에서야 시각을 찍는다 */
+        if (seedPending){ seedPending = false; if (!state.updatedAtMs){ state.initialized = true; } stamp(); save(); }
+        if (!state.updatedAtMs){ state.initialized = true; stamp(); save(); }
         if ((state.updatedAtMs || 0) > ms && !sync.pushing) schedulePush(0);
       }
       setSyncStatus('live');
@@ -1069,15 +1089,19 @@
   }
 
   function schedulePush(delay){
+    if (NO_SYNC) return;
     clearTimeout(sync.timer);
     sync.timer = setTimeout(function(){ pushNow(); }, delay == null ? PUSH_DEBOUNCE : delay);
   }
 
   function pushNow(){
+    if (NO_SYNC) return;
     if (sync.pushing){ sync.again = true; return; }
     if (typeof navigator.onLine === 'boolean' && !navigator.onLine){
       netOk = false; setSyncStatus('off'); return;
     }
+    /* 클라우드 상태를 아직 확인하지 못했으면 먼저 pull — 확인 전에는 절대 덮어쓰지 않는다 */
+    if (!sync.pulled){ pullOnce(); return; }
     if (sync.remoteMs > (state.updatedAtMs || 0)){ pullOnce(); return; }
     clearTimeout(sync.timer);
     sync.pushing = true;
@@ -1120,6 +1144,17 @@
       if (d && Array.isArray(d.tasks) && d.tasks.length) return true;
     }
     return !!(state.sessions && state.sessions.length);
+  }
+  /* 클라우드에서 받은 payload에 실제 기록이 들어 있는지 */
+  function payloadHasContent(p){
+    if (!p || typeof p !== 'object') return false;
+    var days = (p.days && typeof p.days === 'object' && !Array.isArray(p.days)) ? p.days : {};
+    var ks = Object.keys(days);
+    for (var i = 0; i < ks.length; i++){
+      var d = days[ks[i]];
+      if (d && Array.isArray(d.tasks) && d.tasks.length) return true;
+    }
+    return Array.isArray(p.sessions) ? p.sessions.length > 0 : false;
   }
 
   /* ════════════════ 공부 세션 로그 ════════════════ */
@@ -2775,7 +2810,10 @@
     {kind:'noise', id:'noise-brown', noise:'brown', title:'브라운 노이즈 · 깊고 묵직한 소리'},
     {kind:'noise', id:'noise-pink',  noise:'pink',  title:'핑크 노이즈 · 부드러운 백색소음'},
     {kind:'noise', id:'noise-white', noise:'white', title:'화이트 노이즈 · 선명한 집중음'},
-    {kind:'noise', id:'noise-rain',  noise:'rain',  title:'빗소리 · 잔잔한 비 오는 소리'}
+    {kind:'noise', id:'noise-rain',  noise:'rain',  title:'빗소리 · 잔잔한 비 오는 소리'},
+    /* 실제 카페 소리(MP3 파일). CC0 1.0 — Wikimedia Commons "Cafe ambiance"(Marble Toast)에서
+       2분을 잘라 앞뒤 1.3초 크로스페이드로 무한 반복용으로 가공했다. 파일: ./cafe-ambience.mp3 */
+    {kind:'file',  id:'file-cafe',   src:'./cafe-ambience.mp3', title:'카페 소음 · 실제 카페 분위기'}
   ];
 
   var GARISORI = [
@@ -2822,9 +2860,14 @@
 
   function trackAt(idx){ return TRACKS[((Number(idx) % TRACKS.length) + TRACKS.length) % TRACKS.length]; }
   function curTrack(){ return trackAt(sndPrefs.idx); }
+  /* 자체 오디오(<audio loop>)로 재생하는 트랙: 생성한 노이즈 · 내려받은 카페 MP3 */
   function isNoise(){
     var t = TRACKS[sndPrefs.idx];
-    return !!t && t.kind === 'noise';
+    return !!t && (t.kind === 'noise' || t.kind === 'file');
+  }
+  function trackSrc(t){
+    if (!t) return '';
+    return t.kind === 'file' ? t.src : (t.kind === 'noise' ? noiseURL(t) : '');
   }
   function sndIndexOf(id){
     for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return i;
@@ -3046,7 +3089,7 @@
         navigator.mediaSession.metadata = new window.MediaMetadata({
           title: track.title,
           artist: '원원 공부타이머',
-          album: '가리소리 · 백색소음'
+          album: track.kind === 'file' ? '실제 카페 소리 · CC0' : '가리소리 · 백색소음'
         });
       }
       navigator.mediaSession.setActionHandler('play', function(){ if (isNoise()) playNoise(); else playSound(); });
@@ -3059,7 +3102,7 @@
 
   function playNoise(){
     var t = curTrack();
-    if (!t || t.kind !== 'noise') return;
+    if (!t || (t.kind !== 'noise' && t.kind !== 'file')) return;
     var a = ensureBgAudio();
     sndAttempted = true;
     sndNoteKind = 'hint';
@@ -3096,7 +3139,7 @@
 
     /* 처음 한 번은 소리를 만드느라 잠깐 걸린다. 탭 안에서 만들고 바로 play → 아이폰 제스처 유지 */
     try {
-      start(noiseURL(t));
+      start(trackSrc(t));
     } catch (e) {
       setSndNote('warn', '소리를 만들지 못했어요.');
       setSndMode('paused');
@@ -3300,14 +3343,14 @@
 
     var wasPlaying = (sndMode === 'playing' || sndMode === 'loading');
 
-    if (t.kind === 'noise'){
+    if (t.kind === 'noise' || t.kind === 'file'){
       /* 유튜브는 확실히 멈추고, 자체 오디오는 새 트랙으로 갈아 끼운다 */
       try { if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch (e) {}
       try { if (bgAudio) bgAudio.pause(); } catch (e) {}
       if (bgAudio && bgAudio.dataset.track !== t.id) bgAudio.dataset.track = '';
       sndNoteKind = 'hint';
       sndNoteText = '';
-      prefetchNoise(t, 40);
+      if (t.kind === 'noise') prefetchNoise(t, 40);
       if (playNow || wasPlaying){
         sndAttempted = true;
         playNoise();
@@ -3446,14 +3489,15 @@
       setSyncStatus('off');
       return;
     }
-    if (seeded) stamp();
+    if (seeded || seedPending){ seedPending = false; state.initialized = true; stamp(); }
     save();
     renderDateLabel();
     renderAll();
     if (hasContent()){
       if (!state.updatedAtMs) stamp();
       save();
-      schedulePush(60);
+      /* pull 단계에서 이미 올렸으면 또 올리지 않는다 */
+      if (sync.remoteMs < 0 || (state.updatedAtMs || 0) > sync.remoteMs) schedulePush(60);
     } else {
       setSyncStatus('live');
     }
@@ -3477,6 +3521,14 @@
   function startSync(){
     if (sync.started) return;
     sync.started = true;
+    if (NO_SYNC){                                   /* ?nosync=1 → 클라우드 읽기·쓰기 모두 끔 */
+      /* 동기화를 꺼도 로컬 기록은 평소처럼 굴러가도록 오늘 목록만 채운다 */
+      var sd = ensureSeed();
+      if (sd && !(state.updatedAtMs)) stamp();
+      if (sd){ save(); renderDateLabel(); renderAll(); }
+      setSyncStatus('nosync');
+      return;
+    }
     firstSync();
     sync.pullTimer = setInterval(pollTick, POLL_MS);
   }
@@ -3490,7 +3542,12 @@
   normalizeAll();
   pruneSessions();
   var seededTodayAtOpen = seedToday(hadTodayAtOpen);
-  if (seededTodayAtOpen) stamp();
+  /* 오늘 목록을 기본 루틴으로 깔아 두면, 그 직후에 시각을 찍지 않는다.
+     찍어 버리면 '방금 고친 기록' 처럼 보여 클라우드의 더 새 기록을 덮어쓸 수 있다.
+     → 첫 pull 로 클라우드가 더 새롭지 않음을 확인한 뒤에 seedPending 을 풀며 시각을 찍는다. */
+  if (seededTodayAtOpen){
+    if (NO_SYNC) stamp(); else seedPending = true;
+  }
   renderDateLabel();
   syncSettings();
   renderAll();
