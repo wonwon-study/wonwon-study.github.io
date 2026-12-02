@@ -81,6 +81,20 @@
   .cd .v{font-size:calc(20px * var(--s));font-weight:850;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}
   .cd .v.warn{color:var(--amber);animation:pulse 2s ease-in-out infinite}
 
+  /* ═══ 동기화 상태 ═══ */
+  .syncline{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap}
+  .syncchip{
+    display:inline-flex;align-items:center;gap:5px;
+    padding:calc(2.5px * var(--s)) calc(8px * var(--s)) calc(3.5px * var(--s));
+    border-radius:999px;background:var(--card3);color:var(--sub);
+    font-size:calc(10.5px * var(--s));font-weight:750;letter-spacing:-.01em;white-space:nowrap;
+    transition:background .18s ease,color .18s ease;
+  }
+  .syncchip::before{content:"";width:.42em;height:.42em;border-radius:50%;background:currentColor;opacity:.7}
+  .syncchip.live{background:var(--green-soft);color:var(--green)}
+  .syncchip.saving{background:var(--amber-soft);color:var(--amber)}
+  .syncchip.off{background:var(--red-soft);color:var(--red)}
+
   /* ═══ 탭 ═══ */
   .tabs{
     position:sticky;top:0;z-index:30;display:flex;gap:6px;
@@ -214,6 +228,20 @@
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
   .pdesc{margin-top:calc(6px * var(--s));font-size:calc(11.5px * var(--s));font-weight:600;color:var(--sub);line-height:1.5}
   .prow{display:flex;align-items:center;gap:calc(11px * var(--s));margin-top:calc(12px * var(--s))}
+  .ptrack{margin-top:calc(12px * var(--s))}
+  .ptrack select{
+    width:100%;height:calc(44px * var(--s));border-radius:calc(12px * var(--s));
+    background-color:var(--card2);border:1.5px solid var(--line);color:var(--ink);
+    padding:0 calc(36px * var(--s)) 0 calc(11px * var(--s));
+    font-size:calc(13px * var(--s));font-weight:650;letter-spacing:-.01em;
+    appearance:none;-webkit-appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--faint) 50%),linear-gradient(135deg,var(--faint) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  }
+  .ptrack select:focus{outline:none;border-color:var(--green-line)}
+  .ptrack optgroup{color:var(--sub);font-weight:700}
+  .ptrack option{color:var(--ink);font-weight:600}
   .playbtn{
     flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;
     min-width:calc(116px * var(--s));height:calc(46px * var(--s));padding:0 calc(15px * var(--s));
@@ -355,6 +383,9 @@
 
   .bg-host{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;overflow:hidden;pointer-events:none;z-index:1}
   .bg-host audio{width:1px;height:1px;display:block}
+  /* 실제 유튜브 iframe은 화면 밖에 두고 소리만 사용 (display:none 은 iOS 재생 차단) */
+  .yt-host{position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;overflow:hidden;pointer-events:none;z-index:1}
+  .yt-host > div,.yt-host iframe{width:2px !important;height:2px !important;border:0;display:block}
 
   /* ═══ 토스트 ═══ */
   .toast{
@@ -419,6 +450,7 @@
       <div>
         <h1>갓생루틴대작전</h1>
         <div class="date"><span id="todayLabel">2026.12.3(목)</span> · 원원 님의 미니앱</div>
+        <div class="syncline"><span class="syncchip" id="syncChip"><span id="syncText">연결 중…</span></span></div>
       </div>
     </div>
     <div class="cd">
@@ -502,7 +534,10 @@
             <div class="ptitle"><span class="em" aria-hidden="true">🎧</span>카페 소리</div>
             <span class="pchip" id="pchip">대기 중</span>
           </div>
-          <p class="pdesc">가리소리 카페 소리 · 화면을 바꿔도 이어져요</p>
+          <p class="pdesc" id="pdesc">가리소리 카페 소리 · 화면을 바꿔도 이어져요</p>
+          <div class="ptrack">
+            <select id="sndTrack" aria-label="카페 소리 트랙 선택"></select>
+          </div>
           <div class="prow">
             <button class="playbtn" id="playBtn" type="button" aria-pressed="false" aria-label="카페 소리 재생">
               <span class="ico" id="playIco" aria-hidden="true"></span><span id="playLabel">재생</span>
@@ -672,7 +707,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastBtn" type="button" hidden></button></div>
 
-<div class="bg-host" aria-hidden="true"><audio id="cafe" loop playsinline preload="auto" src="./cafe-ambience.mp3"></audio></div>
+<div class="bg-host" id="bgHost" aria-hidden="true"><audio id="bgAudio" loop playsinline preload="auto"></audio></div>
+<div class="yt-host" aria-hidden="true"><div id="ytMount"></div></div>
 
 <script>
 (function(){
@@ -681,14 +717,302 @@
   var LS = window.localStorage;
   var $ = function(id){ return document.getElementById(id); };
 
+  /* ?nosync=1 → Supabase 읽기·쓰기를 모두 끄다 (점검·테스트용) */
+  var NO_SYNC = (function(){
+    try { return /(?:^\?|&)nosync=1(?:&|$)/.test(String(location.search || '')); } catch(e){ return false; }
+  })();
+  /* 이 브라우저에 이전 기록이 있었는지 (없으면 '새 브라우저' → 클라우드 기록을 먼저 확인해야 한다) */
+  var HAD_STORE = (function(){
+    try {
+      for (var i = 0; i < LS.length; i++){
+        var k = LS.key(i);
+        if (k && k.indexOf(ROOT + 'd.') === 0) return true;
+      }
+    } catch(e){}
+    return false;
+  })();
+
   /* ═══════════ 저장소 ═══════════ */
   function lsGet(k){ try { return LS.getItem(k); } catch(e){ return null; } }
-  function lsSet(k, v){ try { LS.setItem(k, String(v)); } catch(e){} }
-  function lsDel(k){ try { LS.removeItem(k); } catch(e){} }
+  /* raw = 동기화에 알리지 않는 저장 (원격 반영·타임스탬프 기록용) */
+  function lsSetRaw(k, v){ try { LS.setItem(k, String(v)); } catch(e){} }
+  function lsSet(k, v){ lsSetRaw(k, v); onLocalChange(); }
+  function lsDel(k){ try { LS.removeItem(k); } catch(e){} onLocalChange(); }
   function lsKeys(){
     var out = [];
     try { for (var i = 0; i < LS.length; i++){ var k = LS.key(i); if (k) out.push(k); } } catch(e){}
     return out;
+  }
+
+  /* ═══════════ 클라우드 동기화 (Supabase study_sync · REST + 폴링) ═══════════ */
+  var CLOUD_URL = 'https://ybtrepgokykufehadqay.supabase.co';
+  var CLOUD_KEY = 'sb_publishable_tBzKGoSAXb_KVEn9xqw5nA_RHpBMl6g';
+  var CLOUD_ROW = 'wonwon_gatsaeng_sync_9k4m2p7x';
+  var CLOUD_TABLE = CLOUD_URL + '/rest/v1/study_sync';
+  var POLL_MS = 2000;
+  var PUSH_DEBOUNCE = 250;
+  var STAMP_KEY = ROOT + 'sync.updatedAtMs';
+  var DEVICE_KEY = ROOT + 'sync.device';
+
+  var DEVICE_ID = (function(){
+    var v = lsGet(DEVICE_KEY);
+    if (!v){ v = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); lsSetRaw(DEVICE_KEY, v); }
+    return v;
+  })();
+
+  var sync = {
+    armed: false,        /* 클라우드 상태를 한 번이라도 확인했는지 — 확인 전에는 절대 올리지 않는다 */
+    pulled: false,
+    pushing: false, again: false,
+    pushTimer: null, pullTimer: null,
+    pulling: false, applying: false,
+    remoteMs: -1, remoteStamp: '', ok: false, started: false, lastPushedMs: 0
+  };
+  var netOk = (typeof navigator.onLine === 'boolean') ? navigator.onLine : true;
+
+  function localStamp(){ return Number(lsGet(STAMP_KEY)) || 0; }
+  function setLocalStamp(ms){ lsSetRaw(STAMP_KEY, ms); }
+
+  /* 앱의 모든 저장은 lsSet/lsDel 을 지나므로, 여기서 변경을 감지해 곧바로 클라우드로 올린다 */
+  function onLocalChange(){
+    if (NO_SYNC || sync.applying || !sync.armed) return;
+    setLocalStamp(Date.now());
+    schedulePush();
+  }
+
+  function setSyncStatus(mode){
+    var chip = $('syncChip'), txt = $('syncText');
+    if (!chip || !txt) return;
+    chip.className = 'syncchip' + (mode === 'live' ? ' live' : mode === 'saving' ? ' saving' : (mode === 'off' || mode === 'nosync') ? ' off' : '');
+    txt.textContent = mode === 'live' ? '동기화됨'
+      : mode === 'saving' ? '동기화 중…'
+      : mode === 'nosync' ? '동기화 꺼짐'
+      : mode === 'off' ? (netOk ? '연결 안 됨' : '오프라인')
+      : '연결 중…';
+  }
+
+  function collectPayload(){
+    var items = {}, keys = lsKeys(), i, k, v;
+    for (i = 0; i < keys.length; i++){
+      k = keys[i];
+      if (k.indexOf(ROOT) !== 0) continue;
+      v = lsGet(k);
+      if (v != null) items[k] = v;
+    }
+    var ms = localStamp();
+    return {
+      version: 1, app: 'gatsaeng', items: items,
+      updatedAtMs: ms,
+      updatedAtIso: new Date(ms || 0).toISOString(),
+      lastWriterId: DEVICE_ID
+    };
+  }
+
+  function hasContent(){
+    var keys = lsKeys(), i;
+    for (i = 0; i < keys.length; i++){ if (keys[i].indexOf(ROOT + 'd.') === 0) return true; }
+    return false;
+  }
+  function payloadHasContent(p){
+    if (!p || !p.items || typeof p.items !== 'object') return false;
+    for (var k in p.items){
+      if (Object.prototype.hasOwnProperty.call(p.items, k) && k.indexOf(ROOT + 'd.') === 0) return true;
+    }
+    return false;
+  }
+
+  /* 클라우드 기록으로 이 브라우저를 채운다 (덮어쓰기 방지: 클라우드가 더 새롭거나 로컬이 비었을 때만) */
+  function adoptRemote(p, force){
+    if (!p || !p.items || typeof p.items !== 'object') return false;
+    var ms = Number(p.updatedAtMs) || 0;
+    if (!(ms > localStamp()) && !force) return false;
+    sync.applying = true;
+    try {
+      var keys = lsKeys(), i, k;
+      for (i = 0; i < keys.length; i++){
+        if (keys[i].indexOf(ROOT) === 0){ try { LS.removeItem(keys[i]); } catch(e){} }
+      }
+      for (k in p.items){
+        if (!Object.prototype.hasOwnProperty.call(p.items, k)) continue;
+        if (k.indexOf(ROOT) !== 0) continue;
+        lsSetRaw(k, p.items[k]);
+      }
+      if (ms > 0) lsSetRaw(STAMP_KEY, ms);
+    } finally { sync.applying = false; }
+    sync.armed = true;
+    sync.lastPushedMs = ms;
+    var seeded = rerenderFromStore();
+    setSyncStatus('live');
+    if (seeded){ setLocalStamp(Date.now()); schedulePush(120); }
+    return true;
+  }
+
+  function rerenderFromStore(){
+    var seeded = false;
+    sync.applying = true;
+    try {
+      var today = dateKey();
+      state.date = today;
+      state.anchor = today;
+      seeded = seedIfNeeded(today);
+      reload();
+      loadFocus();
+    } finally { sync.applying = false; }
+    renderHeader(); renderMain(); renderTodo(); renderSummary(); renderTimerStatic();
+    try { applySndPrefs(); } catch(e){}
+    if (state.tab === 'sum') renderSummary();
+    return seeded;
+  }
+
+  function afterRemoteChecked(remoteExists, remoteMs){
+    var first = !sync.armed;
+    sync.armed = true;
+    if (hasContent()){
+      if (!localStamp()) setLocalStamp(Date.now());
+      if (!remoteExists || localStamp() > remoteMs) schedulePush(first ? 60 : 0);
+    }
+    setSyncStatus('live');
+    return remoteExists ? 'synced' : 'empty';
+  }
+
+  function pullOnce(){
+    if (NO_SYNC){ setSyncStatus('nosync'); return Promise.resolve('nosync'); }
+    if (typeof navigator.onLine === 'boolean' && !navigator.onLine){
+      netOk = false; setSyncStatus('off');
+      return Promise.resolve('error');
+    }
+    if (sync.pulling) return Promise.resolve('busy');
+    sync.pulling = true;
+    var sel = CLOUD_TABLE + '?id=eq.' + encodeURIComponent(CLOUD_ROW) + '&select=';
+    var hdr = { 'apikey': CLOUD_KEY, 'Authorization': 'Bearer ' + CLOUD_KEY };
+    /* 1) 작은 조회로 바뀐 게 있는지부터 본다 (payload 전체를 2초마다 받지 않도록) */
+    return fetch(sel + 'updated_at', { method:'GET', headers: hdr, cache:'no-store' })
+      .then(function(r){
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      })
+      .then(function(rows){
+        netOk = true; sync.ok = true; sync.pulled = true;
+        var stamp = (rows && rows[0] && rows[0].updated_at) ? String(rows[0].updated_at) : '';
+        if (!stamp){                       /* 행이 아직 없음 = 클라우드가 비었음 */
+          sync.pulling = false;
+          sync.remoteStamp = ''; sync.remoteMs = 0;
+          return afterRemoteChecked(false, 0);
+        }
+        if (stamp === sync.remoteStamp){ sync.pulling = false; setSyncStatus('live'); return 'synced'; }
+        return fetch(sel + 'payload', { method:'GET', headers: hdr, cache:'no-store' })
+          .then(function(r2){
+            if (!r2.ok) throw new Error('http ' + r2.status);
+            return r2.json();
+          })
+          .then(function(rows2){
+            sync.pulling = false;
+            var p = (rows2 && rows2[0] && rows2[0].payload) ? rows2[0].payload : null;
+            var ms = p ? (Number(p.updatedAtMs) || 0) : 0;
+            sync.remoteMs = ms;
+            sync.remoteStamp = stamp;
+            var blankLocal = !HAD_STORE;
+            if (p && (ms > localStamp() || (blankLocal && payloadHasContent(p)))){
+              if (adoptRemote(p, blankLocal && !(ms > localStamp()))) return 'adopted';
+            }
+            return afterRemoteChecked(true, ms);
+          });
+      })
+      .catch(function(){
+        sync.pulling = false;
+        sync.ok = false;
+        setSyncStatus('off');
+        return 'error';
+      });
+  }
+
+  function schedulePush(delay){
+    if (NO_SYNC) return;
+    clearTimeout(sync.pushTimer);
+    sync.pushTimer = setTimeout(pushNow, delay == null ? PUSH_DEBOUNCE : delay);
+  }
+
+  function pushNow(){
+    if (NO_SYNC) return;
+    /* 클라우드 상태를 아직 확인하지 못했으면 먼저 pull — 확인 전에는 절대 덮어쓰지 않는다 */
+    if (!sync.armed || !sync.pulled){ pullOnce(); return; }
+    if (sync.pushing){ sync.again = true; return; }
+    if (typeof navigator.onLine === 'boolean' && !navigator.onLine){
+      netOk = false; setSyncStatus('off'); return;
+    }
+    if (sync.remoteMs > localStamp()){ pullOnce(); return; }
+    clearTimeout(sync.pushTimer);
+    sync.pushing = true; sync.again = false;
+    setSyncStatus('saving');
+    var ms = localStamp();
+    if (!ms){ ms = Date.now(); setLocalStamp(ms); }
+    sync.lastPushedMs = ms;
+    var iso = new Date().toISOString();
+    var body = JSON.stringify({ id: CLOUD_ROW, payload: collectPayload(), updated_at: iso });
+    fetch(CLOUD_TABLE, {
+      method:'POST',
+      headers: {
+        'apikey': CLOUD_KEY,
+        'Authorization': 'Bearer ' + CLOUD_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: body, cache:'no-store'
+    }).then(function(r){
+      if (!r.ok) throw new Error('http ' + r.status);
+      netOk = true; sync.ok = true;
+      sync.remoteMs = ms; sync.remoteStamp = iso;
+      setSyncStatus('live');
+    }).catch(function(){
+      sync.ok = false; setSyncStatus('off');
+    }).then(function(){
+      sync.pushing = false;
+      if (sync.again){ sync.again = false; schedulePush(140); }
+    });
+  }
+
+  function pollTick(){
+    if (document.visibilityState === 'hidden') return;   /* 화면이 꺼져 있으면 쉬고, 다시 보이면 즉시 pull */
+    if (sync.pushing) return;
+    pullOnce();
+  }
+
+  function firstSync(){
+    var settled = false;
+    var guard = setTimeout(function(){
+      if (settled) return;
+      settled = true;
+      sync.armed = true;
+      if (hasContent() && !localStamp()) setLocalStamp(Date.now());
+      setSyncStatus('off');
+    }, 6000);
+    pullOnce().then(function(res){
+      if (settled) return;
+      settled = true;
+      clearTimeout(guard);
+      if (res === 'error' || res === 'timeout'){
+        sync.armed = true;
+        if (hasContent() && !localStamp()) setLocalStamp(Date.now());
+        setSyncStatus('off');
+      }
+    });
+  }
+
+  function startSync(){
+    if (sync.started) return;
+    sync.started = true;
+    if (NO_SYNC){ setSyncStatus('nosync'); sync.armed = true; return; }
+    setSyncStatus('connecting');
+    firstSync();
+    sync.pullTimer = setInterval(pollTick, POLL_MS);
+    document.addEventListener('visibilitychange', function(){
+      if (document.visibilityState === 'visible'){ pollTick(); }
+      else if (sync.pushTimer){ clearTimeout(sync.pushTimer); pushNow(); }
+    });
+    window.addEventListener('focus', pollTick);
+    window.addEventListener('online', function(){ netOk = true; pullOnce(); });
+    window.addEventListener('offline', function(){ netOk = false; setSyncStatus('off'); });
+    window.addEventListener('pagehide', function(){ if (sync.pushTimer){ clearTimeout(sync.pushTimer); pushNow(); } });
   }
 
   /* ═══════════ 날짜 ═══════════ */
@@ -812,8 +1136,8 @@
   }
 
   function seedIfNeeded(date){
-    if (lsGet(dk(date) + 'seeded') === '1') return;
-    if (itemsOf(date).length){ lsSet(dk(date) + 'seeded', '1'); return; }
+    if (lsGet(dk(date) + 'seeded') === '1') return false;
+    if (itemsOf(date).length){ lsSet(dk(date) + 'seeded', '1'); return false; }
     var prev = null, dates = knownDates();
     for (var i = dates.length - 1; i >= 0; i--){
       if (dates[i] === date) continue;
@@ -828,6 +1152,7 @@
       }, (typeof it.ord === 'number' && it.ord) ? it.ord : (j * 10 + 10));
     }
     lsSet(dk(date) + 'seeded', '1');
+    return true;
   }
 
   /* ═══════════ 세션 모델 ═══════════ */
@@ -856,7 +1181,8 @@
   }
 
   function addSession(date, s){
-    var id = 'x' + s.b.toString(36) + Math.random().toString(36).slice(2, 5);
+    /* 시작 시각 + 길이로 id를 정해, 두 기기가 같은 세션을 동시에 기록해도 한 건으로 합쳐지게 한다 */
+    var id = 'x' + Number(s.b).toString(36) + '-' + Number(s.sec || 0).toString(36);
     lsSet(dk(date) + 's.' + id + '.b', s.b);
     lsSet(dk(date) + 's.' + id + '.e', s.e);
     lsSet(dk(date) + 's.' + id + '.sec', s.sec);
@@ -1426,7 +1752,8 @@
         focus.remainMs = focus.endAt - Date.now();
       } else {
         // 앱을 닫아 둔 사이 타이머가 끝남 → 계획 시간만큼 세션 기록
-        recordSession(focus.min * 60, focus.endAt - focus.min * 60000, focus.endAt);
+        // (클라우드 기록을 받아오는 중이면 기록하지 않는다 — 타이머를 돌린 기기가 따로 기록한다)
+        if (!sync.applying) recordSession(focus.min * 60, focus.endAt - focus.min * 60000, focus.endAt);
         focus.state = 'idle'; focus.remainMs = 0; focus.endAt = 0;
         saveFocus();
         setTimeout(function(){ toast('타이머가 끝났어요 · 완료 체크를 눌러 주세요'); }, 400);
@@ -1748,119 +2075,657 @@
   }
   $('csvBtn').addEventListener('click', csvDownload);
 
-  /* ═══════════ 카페 소리 ═══════════ */
-  var audio = $('cafe');
-  var SND_VOL = ROOT + 'snd.vol', SND_ON = ROOT + 'snd.on';
-  var snd = { vol:45, wantOn:false, mode:'idle', pending:false, note:'' };
+  /* ═══════════ 카페 소리 · 가리소리 (트랙 선택) ═══════════ */
+  /* 1) 자체 루프 트랙 — 12초 심리스 WAV(Blob)와 실제 카페 MP3를 <audio loop>로 재생
+     (유튜브 iframe과 달리 오디오 요소라서 아이폰·아이패드에서 다른 앱으로 넘어가도 소리가 유지된다)
+     2) 가리소리(@garisori) 유튜브 트랙 — 화면 밖 IFrame 플레이어로 소리만 재생 (웹 버전 전용) */
+  var SND_VOL = ROOT + 'snd.vol', SND_ON = ROOT + 'snd.on', SND_TRACK = ROOT + 'snd.track';
+  var IS_MINI_APP = false;              /* 웹 버전은 네트워크가 열려 있어 유튜브 재생 가능 */
 
-  function setMode(m){
-    snd.mode = m;
-    var chip = $('pchip'), btn = $('playBtn'), eq = $('eq'), note = $('pnote');
-    var map = {
-      idle:    ['대기 중', '재생', false, false],
-      loading: ['준비 중', '준비 중', true, false],
-      playing: ['재생 중', '일시정지', true, true],
-      paused:  ['일시정지', '재생', false, false],
-      error:   ['오류', '다시 재생', false, false]
+  var NOISE_TRACKS = [
+    /* 실제 카페 소리(MP3 파일). CC0 1.0 — Wikimedia Commons "Cafe ambiance"(Marble Toast)에서
+       2분을 잘라 앞뒤 1.3초 크로스페이드로 무한 반복용으로 가공했다. 파일: ./cafe-ambience.mp3 */
+    {kind:'file',  id:'file-cafe',   src:'./cafe-ambience.mp3', title:'카페 소음 · 실제 카페 분위기'},
+    {kind:'noise', id:'noise-brown', noise:'brown', title:'브라운 노이즈 · 깊고 묵직한 소리'},
+    {kind:'noise', id:'noise-pink',  noise:'pink',  title:'핑크 노이즈 · 부드러운 백색소음'},
+    {kind:'noise', id:'noise-white', noise:'white', title:'화이트 노이즈 · 선명한 집중음'},
+    {kind:'noise', id:'noise-rain',  noise:'rain',  title:'빗소리 · 잔잔한 비 오는 소리'}
+  ];
+
+  var GARISORI = [
+    {id:'M2G24NEXSXY', title:'미국 도서관 실제 소리 · 3시간'},
+    {id:'6PUhI0BYkXE', title:'뉴욕 공원 실제 소리 · 3시간'},
+    {id:'fDGaNeKtVOE', title:'캘리포니아 블루보틀 카페 · 3시간'},
+    {id:'j5DM8IBT3Tk', title:'비 오는 날 숲속 작업실 · 1시간 5분'},
+    {id:'yj86NyN67cg', title:'미국 카페 백색소음 · 3시간'},
+    {id:'LlUFcbUGKUU', title:'뉴욕 도심 미술관 카페 · 2시간'},
+    {id:'Xdd5B5bbZWg', title:'뉴욕 연말 분위기 카페 · 3시간 1분'},
+    {id:'DobdaKkl40A', title:'미국 스타벅스 백색소음 · 2시간'},
+    {id:'Eq4H04d_NxY', title:'라이브 재즈 피아노 식당 · 1시간 41분'},
+    {id:'fKkVVNtbjek', title:'뉴욕 센트럴 파크 새소리 · 1시간'},
+    {id:'tx4mQKoEf4c', title:'샌프란시스코 Philz Coffee · 57분'},
+    {id:'UCrYrFGsNag', title:'뉴욕 그랜드 센트럴역 · 3시간 1분'},
+    {id:'DUfZaJLcWIs', title:'미국 스페셜티 카페 백색소음 · 1시간'},
+    {id:'d__kerVA_a0', title:'캘리포니아 브런치 카페 · 1시간'},
+    {id:'ZmN1mNviYh4', title:'LA 스페셜티 카페 · 재즈 · 1시간 1분'},
+    {id:'UxgNinnJVoU', title:'이탈리안 에스프레소바 · 1시간 5분'},
+    {id:'NO-r_fpiODo', title:'스탠포드 스타벅스 라운지 · 1시간 20분'},
+    {id:'97FNm0pgv_8', title:'로우파이 캘리포니아 카페 · 1시간 28분'},
+    {id:'lCMoJrcIdZg', title:'자연 속 카페 · 잔잔한 기타 · 1시간'}
+  ];
+
+  var TRACKS = NOISE_TRACKS.concat(GARISORI.map(function(t){
+    return {kind:'yt', id:t.id, title:t.title};
+  }));
+
+  var SND_ICONS = {
+    play: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 1.3v9.4c0 .5.55.8.97.55l7.3-4.7a.65.65 0 0 0 0-1.1L3.57.75A.65.65 0 0 0 2.6 1.3z" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1" width="3.1" height="10" rx="1.2" fill="currentColor"/><rect x="7.4" y="1" width="3.1" height="10" rx="1.2" fill="currentColor"/></svg>'
+  };
+  var SND_MAP = {
+    idle:    ['',        '대기 중',  '재생'],
+    loading: ['loading', '준비 중',  '준비 중'],
+    playing: ['playing', '재생 중',  '일시정지'],
+    paused:  ['paused',  '일시정지', '재생'],
+    error:   ['error',   '오류',     '다시 재생'],
+    failed:  ['error',   '연결 필요', '다시 재생']
+  };
+  var SND_HINT = '영상 화면 없이 소리만 나와요 · 아이폰은 기기 옆 볼륨 버튼으로 조절';
+  var SND_HINT_BG = '다른 앱으로 넘어가도 소리가 이어져요 · 아이폰은 볼륨 버튼·무음 스위치 확인';
+
+  var snd = { vol:45, mode:'idle', note:'', noteKind:'hint', idx:0, attempted:false, errCount:0, resumeOnTap:false };
+  var ytPlayer = null, ytPromise = null, ytReady = false, ytWant = false, ytApiPromise = null;
+
+  function sndClamp(n, a, b){ return n < a ? a : (n > b ? b : n); }
+  function trackAt(idx){ return TRACKS[((Number(idx) % TRACKS.length) + TRACKS.length) % TRACKS.length]; }
+  function curTrack(){ return trackAt(snd.idx); }
+  function sndIndexOf(id){
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return i;
+    return -1;
+  }
+  function isNoise(){
+    var t = TRACKS[snd.idx];
+    return !!t && (t.kind === 'noise' || t.kind === 'file');
+  }
+  function trackSrc(t){
+    if (!t) return '';
+    return t.kind === 'file' ? t.src : (t.kind === 'noise' ? noiseURL(t) : '');
+  }
+
+  function paintSound(){
+    var m = SND_MAP[snd.mode] || SND_MAP.idle;
+    var chip = $('pchip');
+    if (chip){ chip.className = 'pchip' + (m[0] ? ' ' + m[0] : ''); chip.textContent = m[1]; }
+    var btn = $('playBtn');
+    if (btn){
+      var on = (snd.mode === 'playing' || snd.mode === 'loading');
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-label', on ? '카페 소리 일시정지' : '카페 소리 재생');
+      if ($('playLabel')) $('playLabel').textContent = m[2];
+      if ($('playIco')) $('playIco').innerHTML = on ? SND_ICONS.pause : SND_ICONS.play;
+    }
+    var eq = $('eq'); if (eq) eq.classList.toggle('on', snd.mode === 'playing');
+    var note = $('pnote');
+    if (note){
+      note.className = 'pnote' + ((snd.noteKind === 'error' || snd.noteKind === 'warn') ? ' warn' : '');
+      note.textContent = snd.note || (isNoise() ? SND_HINT_BG : SND_HINT);
+    }
+    var desc = $('pdesc');
+    if (desc) desc.textContent = isNoise()
+      ? '가리소리 카페 소리 · 화면을 바꿔도 이어져요'
+      : '가리소리 유튜브 음원 · 화면을 바꿔도 이어져요';
+    try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = (snd.mode === 'playing' ? 'playing' : 'paused'); } catch(e){}
+  }
+  function setSndMode(mode){ snd.mode = mode; paintSound(); }
+  function setSndNote(kind, text){ snd.noteKind = kind; snd.note = text || ''; paintSound(); }
+  function applyVolume(){
+    try { if (bgAudio) bgAudio.volume = sndClamp(snd.vol / 100, 0, 1); } catch(e){}
+    try { if (ytPlayer && ytPlayer.setVolume) ytPlayer.setVolume(snd.vol); } catch(e){}
+  }
+  function saveSndPrefs(){
+    lsSet(SND_VOL, snd.vol);
+    lsSet(SND_ON, (snd.mode === 'playing' || snd.mode === 'loading') ? '1' : '0');
+    lsSet(SND_TRACK, curTrack().id);
+  }
+
+  /* ── 자체 백색소음 생성: Float32 PCM → 16bit WAV → Blob URL ── */
+  var NOISE_RATE = 44100, NOISE_SECS = 12, noiseURLs = {}, noisePending = {};
+
+  function noiseRandom(seed){
+    var s = seed >>> 0;
+    return function(){
+      s ^= s << 13; s >>>= 0;
+      s ^= s >>> 17;
+      s ^= s << 5;  s >>>= 0;
+      return s / 4294967296;
     };
-    var row = map[m] || map.idle;
-    chip.className = 'pchip' + (m === 'idle' ? '' : ' ' + m);
-    chip.textContent = row[0];
-    btn.classList.toggle('on', row[2]);
-    btn.setAttribute('aria-pressed', row[2] ? 'true' : 'false');
-    btn.setAttribute('aria-label', row[2] ? '카페 소리 일시정지' : '카페 소리 재생');
-    $('playLabel').textContent = row[1];
-    $('playIco').innerHTML = row[2]
-      ? '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1" width="3.1" height="10" rx="1.2" fill="currentColor"/><rect x="7.4" y="1" width="3.1" height="10" rx="1.2" fill="currentColor"/></svg>'
-      : '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 1.3v9.4c0 .5.55.8.97.55l7.3-4.7a.65.65 0 0 0 0-1.1L3.57.75A.65.65 0 0 0 2.6 1.3z" fill="currentColor"/></svg>';
-    eq.classList.toggle('on', row[3]);
-    note.classList.toggle('warn', m === 'error' || (m === 'paused' && !!snd.note && snd.pending));
-    note.textContent = snd.note || (m === 'playing'
-      ? '카페 소리가 재생되고 있어요 · 아이폰은 기기 옆 볼륨 버튼으로 조절'
-      : '재생 버튼을 누르면 카페 소리가 시작돼요.');
-    if (m === 'playing' || m === 'loading') snd.note = '';
-    try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = row[3] ? 'playing' : 'paused'; } catch(e){}
   }
-  function tryPlay(){
-    try { audio.volume = Math.max(0, Math.min(1, snd.vol / 100)); } catch(e){}
-    var p;
-    try { p = audio.play(); } catch(e){ return Promise.resolve(false); }
-    if (!p || !p.then) return Promise.resolve(true);
-    return p.then(function(){ return true; }, function(){ return false; });
+
+  function genNoisePCM(kind, rate, secs){
+    var n = Math.round(rate * secs);
+    var xf = Math.round(rate * 0.8);            /* 이음매용 크로스페이드 0.8초 */
+    var total = n + xf;
+    var raw = new Float32Array(total);
+    var i, j, w;
+    var seed = kind === 'brown' ? 0x9e3779b9 : kind === 'pink' ? 0x85ebca6b : kind === 'rain' ? 0xc2b2ae35 : 0x27d4eb2f;
+    var rnd = noiseRandom(seed);
+
+    if (kind === 'white'){
+      for (i = 0; i < total; i++) raw[i] = rnd() * 2 - 1;
+    } else if (kind === 'pink'){
+      var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+      for (i = 0; i < total; i++){
+        w = rnd() * 2 - 1;
+        b0 = 0.99886*b0 + w*0.0555179;
+        b1 = 0.99332*b1 + w*0.0750759;
+        b2 = 0.96900*b2 + w*0.1538520;
+        b3 = 0.86650*b3 + w*0.3104856;
+        b4 = 0.55000*b4 + w*0.5329522;
+        b5 = -0.7616*b5 - w*0.0168980;
+        raw[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w*0.5362;
+        b6 = w*0.115926;
+      }
+    } else if (kind === 'brown'){
+      var acc = 0, dc = 0;
+      for (i = 0; i < total; i++){
+        w = rnd() * 2 - 1;
+        acc = acc * 0.9992 + w * 0.05;          /* 갈색잡음: 저역으로 적분 */
+        dc = dc * 0.9995 + acc * 0.0005;        /* 20Hz 근처 드리프트 제거 */
+        raw[i] = acc - dc;
+      }
+    } else {                                     /* rain: 저역 위주 빗소리 + 물방울 */
+      var lp = 0, slow = 0.75, target = 0.75;
+      for (i = 0; i < total; i++){
+        w = rnd() * 2 - 1;
+        lp = lp * 0.92 + w * 0.08;              /* ~600Hz */
+        if ((i & 511) === 0) target = 0.62 + rnd() * 0.55;
+        slow += (target - slow) * 0.0015;       /* 잔잔한 세기 변화 */
+        raw[i] = (lp * 2.1 + w * 0.12) * slow;
+      }
+      for (j = 0; j < Math.round(secs * 26); j++){   /* 물방울 */
+        var pos = Math.floor(rnd() * (total - rate * 0.05));
+        var amp = (0.06 + rnd() * 0.16) * (rnd() < 0.5 ? 1 : -1);
+        var len = Math.round(rate * (0.004 + rnd() * 0.01));
+        for (i = 0; i < len; i++) raw[pos + i] += amp * Math.exp(-i / (rate * 0.004)) * (rnd() * 2 - 1) * 2.2;
+      }
+    }
+
+    /* 끝자락을 앞머리에 등파워 크로스페이드 → 이어 붙여도 '툭' 소리 없음 */
+    var out = new Float32Array(n);
+    var xfN = Math.min(xf, n - 1);
+    for (i = 0; i < xfN; i++){
+      var th = (i / xfN) * (Math.PI / 2);
+      out[i] = raw[i] * Math.sin(th) + raw[n + i] * Math.cos(th);
+    }
+    for (i = xfN; i < n; i++) out[i] = raw[i];
+
+    /* 음량 정리 (RMS 목표 + 클리핑 방지) */
+    var sum = 0, peak = 0;
+    for (i = 0; i < n; i++){ sum += out[i] * out[i]; if (Math.abs(out[i]) > peak) peak = Math.abs(out[i]); }
+    var rms = Math.sqrt(sum / n) || 1e-9;
+    var gain = Math.min(0.17 / rms, 0.92 / (peak || 1e-9));
+    for (i = 0; i < n; i++){
+      var v = out[i] * gain;
+      out[i] = v > 1 ? 1 : (v < -1 ? -1 : v);
+    }
+    return out;
   }
-  function play(){
-    snd.note = '';
-    setMode('loading');
-    lsSet(SND_ON, '1'); snd.wantOn = true;
-    tryPlay().then(function(ok){
-      if (ok) return;
-      snd.pending = true;
-      snd.note = '소리가 안 들리면 재생 버튼을 한 번 더 눌러 주세요.';
-      setMode('paused');
+
+  function encodeWav16(pcm, rate){
+    var n = pcm.length;
+    var buf = new ArrayBuffer(44 + n * 2);
+    var dv = new DataView(buf);
+    function str(off, s){ for (var k = 0; k < s.length; k++) dv.setUint8(off + k, s.charCodeAt(k)); }
+    str(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); str(8, 'WAVE');
+    str(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+    dv.setUint16(22, 1, true); dv.setUint32(24, rate, true);
+    dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    str(36, 'data'); dv.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++){
+      var s = pcm[i];
+      dv.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return new Blob([buf], {type: 'audio/wav'});
+  }
+
+  function noiseURL(track){
+    if (noiseURLs[track.id]) return noiseURLs[track.id];
+    var url = URL.createObjectURL(encodeWav16(genNoisePCM(track.noise, NOISE_RATE, NOISE_SECS), NOISE_RATE));
+    noiseURLs[track.id] = url;
+    return url;
+  }
+
+  function prefetchNoise(track, delay){
+    if (!track || track.kind !== 'noise' || noiseURLs[track.id] || noisePending[track.id]) return;
+    noisePending[track.id] = true;
+    setTimeout(function(){
+      try { noiseURL(track); } catch (e) {}
+      noisePending[track.id] = false;
+    }, delay || 60);
+  }
+
+  /* ── <audio loop> 재생기 ── */
+  var bgAudio = null;
+  function ensureBgAudio(){
+    if (bgAudio) return bgAudio;
+    var el = $('bgAudio');
+    if (!el){
+      el = document.createElement('audio');
+      el.id = 'bgAudio';
+      var host = document.getElementById('bgHost');
+      if (host) host.appendChild(el); else document.body.appendChild(el);
+    }
+    el.loop = true;
+    try { el.setAttribute('playsinline', ''); } catch (e) {}
+    el.setAttribute('preload', 'auto');
+    try { el.volume = sndClamp(snd.vol / 100, 0, 1); } catch (e) {}
+    el.addEventListener('playing', function(){
+      if (!isNoise()) return;
+      if (el.dataset.track !== curTrack().id) return;
+      setSndMode('playing');
+    });
+    el.addEventListener('ended', function(){
+      if (!isNoise()) return;
+      try { el.currentTime = 0; el.play(); } catch (e) {}
+    });
+    el.addEventListener('error', function(){
+      if (!isNoise()) return;
+      setSndNote('warn', '소리를 준비하지 못했어요. 트랙을 다시 골라 주세요.');
+      setSndMode('paused');
+    });
+    bgAudio = el;
+    return bgAudio;
+  }
+
+  function setMediaSession(track){
+    if (!('mediaSession' in navigator)) return;
+    try {
+      if (window.MediaMetadata){
+        navigator.mediaSession.metadata = new window.MediaMetadata({
+          title: track.title,
+          artist: '갓생루틴대작전',
+          album: track.kind === 'file' ? '실제 카페 소리 · CC0' : (track.kind === 'yt' ? '가리소리 · 유튜브' : '가리소리 · 백색소음')
+        });
+      }
+      navigator.mediaSession.setActionHandler('play', function(){ if (isNoise()) playNoise(); else playSound(); });
+      navigator.mediaSession.setActionHandler('pause', function(){ pauseSound(); });
+      navigator.mediaSession.setActionHandler('stop', function(){ pauseSound(); });
+      navigator.mediaSession.setActionHandler('previoustrack', null);
+      navigator.mediaSession.setActionHandler('nexttrack', null);
+    } catch (e) {}
+  }
+
+  function playNoise(){
+    var t = curTrack();
+    if (!t || (t.kind !== 'noise' && t.kind !== 'file')) return;
+    var a = ensureBgAudio();
+    snd.attempted = true;
+    snd.noteKind = 'hint'; snd.note = '';
+    setSndMode('loading');
+    try {
+      var url = trackSrc(t);
+      if (a.dataset.track !== t.id){
+        a.pause();
+        a.src = url;
+        a.dataset.track = t.id;
+      }
+      a.loop = true;
+      a.volume = sndClamp(snd.vol / 100, 0, 1);
+      setMediaSession(t);
+      var p = a.play();
+      if (p && p.then){
+        p.then(function(){
+          if (!isNoise() || a.dataset.track !== t.id || a.paused) return;
+          setSndMode('playing');
+          saveSndPrefs();
+        }, function(){
+          if (!isNoise() || snd.mode !== 'loading') return;
+          snd.resumeOnTap = true;      /* iOS 자동재생 차단 → 화면을 한 번 누르면 이어서 재생 */
+          setSndNote('warn', '소리가 안 들리면 화면을 한 번 눌러 주세요.');
+          setSndMode('paused');
+        });
+      }
+    } catch (e) {
+      setSndNote('warn', '소리를 재생하지 못했어요.');
+      setSndMode('paused');
+    }
+  }
+
+  function pauseSound(){
+    snd.resumeOnTap = false;
+    try { if (bgAudio && !bgAudio.paused) bgAudio.pause(); } catch (e) {}
+    try { if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch (e) {}
+    snd.noteKind = 'hint'; snd.note = '';
+    setSndMode('paused');
+    saveSndPrefs();
+  }
+
+  function stopNoise(){
+    try { if (bgAudio && !bgAudio.paused) bgAudio.pause(); } catch (e) {}
+    if (bgAudio) bgAudio.dataset.track = '';
+  }
+
+  function ytApiFailed(){
+    ytReady = false; ytPromise = null;
+    snd.noteKind = 'warn';
+    snd.note = '유튜브를 불러오지 못했어요. 인터넷 연결을 확인해 주세요 · 다른 트랙은 그대로 재생돼요.';
+    setSndMode('failed');
+  }
+
+  /* YouTube IFrame API는 필요할 때 한 번만 불러온다 (웹 버전 전용) */
+  function loadYtApi(){
+    if (window.YT && window.YT.Player) return Promise.resolve(true);
+    if (ytApiPromise) return ytApiPromise;
+    ytApiPromise = new Promise(function(resolve, reject){
+      var settled = false;
+      var timer = setTimeout(function(){
+        if (settled) return; settled = true; reject(new Error('yt-timeout'));
+      }, 15000);
+      window.onYouTubeIframeAPIReady = function(){
+        if (settled) return;
+        settled = true; clearTimeout(timer); resolve(true);
+      };
+      if (!document.getElementById('ytApiScript')){
+        var sc = document.createElement('script');
+        sc.id = 'ytApiScript';
+        sc.src = 'https://www.youtube.com/iframe_api';
+        sc.onerror = function(){
+          if (settled) return;
+          settled = true; clearTimeout(timer); reject(new Error('yt-api-load'));
+        };
+        document.head.appendChild(sc);
+      }
+    });
+    ytApiPromise.catch(function(){ ytApiPromise = null; });
+    return ytApiPromise;
+  }
+
+  function ensurePlayer(){
+    if (ytReady && ytPlayer) return Promise.resolve(true);
+    if (ytPromise) return ytPromise;
+    ytPromise = new Promise(function(resolve, reject){
+      var settled = false;
+      var timer = setTimeout(function(){
+        if (settled) return; settled = true; reject(new Error('yt-timeout'));
+      }, 15000);
+      function done(){ if (settled) return; settled = true; clearTimeout(timer); resolve(true); }
+      function fail(e){ if (settled) return; settled = true; clearTimeout(timer); reject(e || new Error('yt-fail')); }
+
+      loadYtApi().then(function(){
+        if (settled) return;
+        if (!(window.YT && window.YT.Player)){ fail(new Error('yt-api')); return; }
+        var ct = curTrack();
+        var startId = (ct && ct.kind === 'yt') ? ct.id : GARISORI[0].id;
+        try {
+          ytPlayer = new window.YT.Player('ytMount', {
+            width: 2, height: 2,
+            videoId: startId,
+            playerVars: {
+              autoplay: 0, controls: 0, disablekb: 1, fs: 0,
+              iv_load_policy: 3, modestbranding: 1, playsinline: 1, rel: 0
+            },
+            events: {
+              onReady: function(){
+                ytReady = true;
+                try { ytPlayer.setVolume(snd.vol); } catch (e) {}
+                done();
+              },
+              onStateChange: onYtState,
+              onError: onYtError
+            }
+          });
+        } catch (e) { fail(e); }
+      }, function(e){ fail(e); });
+    });
+    ytPromise.catch(function(){ ytPromise = null; });
+    return ytPromise;
+  }
+
+  function onYtState(ev){
+    if (isNoise()) return;                       /* 자체 트랙 재생 중에는 유튜브 상태를 무시 */
+    var S = (window.YT && window.YT.PlayerState) || {};
+    var st = ev && ev.data;
+    if (st === S.PLAYING){
+      snd.errCount = 0; snd.noteKind = 'hint'; snd.note = '';
+      setSndMode('playing');
+      saveSndPrefs();
+    } else if (st === S.PAUSED){
+      if (snd.noteKind === 'error'){ snd.noteKind = 'hint'; snd.note = ''; }
+      setSndMode('paused');
+    } else if (st === S.BUFFERING){
+      if (snd.mode !== 'playing') setSndMode('loading');
+    } else if (st === S.ENDED){
+      loopTrack(ev.target);
+    } else if (st === S.CUED){
+      if (snd.mode !== 'playing') setSndMode('idle');
+    }
+  }
+
+  function loopTrack(p){
+    try { p.seekTo(0); p.playVideo(); } catch (e) {}
+    setTimeout(function(){
+      try { if (p && p.getPlayerState && p.getPlayerState() !== 1){ p.seekTo(0); p.playVideo(); } } catch (e) {}
+    }, 500);
+  }
+
+  function onYtError(ev){
+    if (isNoise()) return;
+    var code = ev && ev.data;
+    var msg = '이 영상을 여기서 재생할 수 없어요.';
+    if (code === 101 || code === 150) msg = '이 영상은 임베드 재생이 막혀 있어요.';
+    else if (code === 100) msg = '영상이 비공개이거나 삭제됐어요.';
+    else if (code === 2) msg = '영상 주소에 문제가 있어요.';
+    else if (code === 5) msg = '이 기기에서는 이 영상을 재생할 수 없어요.';
+    if (!snd.attempted){ setSndNote('warn', msg + ' 다른 트랙을 골라 주세요.'); return; }
+    snd.errCount++;
+    snd.noteKind = 'error'; snd.note = msg;
+    snd.mode = 'error'; paintSound();
+  }
+
+  function playSound(){
+    if (isNoise()){ playNoise(); return; }
+    snd.attempted = true;
+    snd.noteKind = 'hint'; snd.note = '';
+    setSndMode('loading');
+
+    if (ytReady && ytPlayer && ytPlayer.playVideo){
+      try {
+        ytPlayer.setVolume(snd.vol);
+        ytPlayer.playVideo();
+      } catch (e) {}
+      setTimeout(function(){
+        if (snd.mode !== 'loading' || !ytPlayer) return;
+        try {
+          var st = ytPlayer.getPlayerState();
+          if (st !== 1 && st !== 3){
+            snd.mode = 'paused';
+            snd.noteKind = 'warn';
+            snd.note = '소리가 안 들리면 버튼을 한 번 더 눌러 주세요.';
+            paintSound();
+          }
+        } catch (e) {}
+      }, 2600);
+      return;
+    }
+
+    ytWant = true;
+    ensurePlayer().then(function(){
+      if (ytWant){ ytWant = false; playSound(); }
+    }, function(){
+      ytWant = false;
+      ytApiFailed();
     });
   }
-  function pause(){
-    try { audio.pause(); } catch(e){}
-    lsSet(SND_ON, '0'); snd.wantOn = false; snd.pending = false; snd.note = '';
-    setMode('paused');
+
+  function toggleSound(){
+    if (snd.mode === 'playing' || snd.mode === 'loading') pauseSound();
+    else playSound();
   }
-  $('playBtn').addEventListener('click', function(){
-    if (snd.mode === 'playing' || snd.mode === 'loading') pause(); else play();
-  });
+
+  function changeTrack(idx, playNow){
+    snd.idx = ((Number(idx) % TRACKS.length) + TRACKS.length) % TRACKS.length;
+    var t = TRACKS[snd.idx];
+    if ($('sndTrack')) $('sndTrack').value = t.id;
+    saveSndPrefs();
+
+    var wasPlaying = (snd.mode === 'playing' || snd.mode === 'loading');
+
+    if (t.kind === 'noise' || t.kind === 'file'){
+      try { if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch (e) {}
+      try { if (bgAudio) bgAudio.pause(); } catch (e) {}
+      if (bgAudio && bgAudio.dataset.track !== t.id) bgAudio.dataset.track = '';
+      snd.noteKind = 'hint'; snd.note = '';
+      if (t.kind === 'noise') prefetchNoise(t, 40);
+      if (playNow || wasPlaying){ snd.attempted = true; playNoise(); }
+      else setSndMode('idle');
+      return;
+    }
+
+    /* 가리소리(유튜브) 트랙 */
+    stopNoise();
+    if ($('vol')) $('vol').value = snd.vol;
+
+    if (ytReady && ytPlayer){
+      try {
+        ytPlayer.setVolume(snd.vol);
+        if (playNow || wasPlaying){
+          snd.attempted = true;
+          snd.noteKind = 'hint'; snd.note = '';
+          snd.mode = 'loading'; paintSound();
+          ytPlayer.loadVideoById(t.id);
+        } else {
+          snd.noteKind = 'hint'; snd.note = '';
+          snd.mode = 'idle'; paintSound();
+          ytPlayer.cueVideoById(t.id);
+        }
+      } catch (e) {}
+      return;
+    }
+
+    if (playNow || wasPlaying){
+      snd.attempted = true;
+      snd.noteKind = 'hint'; snd.note = '';
+      setSndMode('loading');
+      ensurePlayer().then(function(){
+        try {
+          ytPlayer.loadVideoById(t.id);
+          ytPlayer.setVolume(snd.vol);
+          setSndMode('loading');
+        } catch (e) {}
+      }, function(){ ytApiFailed(); });
+    } else {
+      snd.noteKind = 'hint'; snd.note = '';
+      setSndMode('idle');
+    }
+  }
+
+  function nextTrack(){ changeTrack(snd.idx + 1, true); }
+
+  function fillTrackSelect(){
+    var sel = $('sndTrack');
+    if (!sel) return;
+    sel.innerHTML = '';
+    var g1 = document.createElement('optgroup');
+    g1.label = '백그라운드 유지 (다른 앱에서도 재생)';
+    NOISE_TRACKS.forEach(function(t){
+      var o = document.createElement('option');
+      o.value = t.id; o.textContent = t.title;
+      g1.appendChild(o);
+    });
+    var g2 = document.createElement('optgroup');
+    g2.label = '가리소리 (유튜브 · 화면 분할 권장)';
+    GARISORI.forEach(function(t, i){
+      var o = document.createElement('option');
+      o.value = t.id; o.textContent = (i + 1) + '. ' + t.title;
+      g2.appendChild(o);
+    });
+    sel.appendChild(g1); sel.appendChild(g2);
+    sel.value = curTrack().id;
+  }
+
+  /* 클라우드에서 받아온 소리 설정(트랙·볼륨)을 화면에 반영 */
+  function applySndPrefs(){
+    var tid = lsGet(SND_TRACK);
+    var nv = parseInt(lsGet(SND_VOL), 10);
+    var changed = false;
+    if (isFinite(nv)){
+      snd.vol = sndClamp(nv, 0, 100);
+      if ($('vol')) $('vol').value = snd.vol;
+      if ($('volNum')) $('volNum').textContent = snd.vol;
+      applyVolume();
+    }
+    var i = tid ? sndIndexOf(tid) : -1;
+    if (i >= 0 && i !== snd.idx){
+      snd.idx = i;
+      if ($('sndTrack')) $('sndTrack').value = tid;
+      changed = true;
+    }
+    if (changed && (snd.mode === 'playing' || snd.mode === 'loading')) changeTrack(snd.idx, true);
+    else paintSound();
+  }
+
+  function initSound(){
+    var tid = lsGet(SND_TRACK);
+    var i = tid ? sndIndexOf(tid) : -1;
+    snd.idx = i >= 0 ? i : 0;                    /* 기본: 카페 소음 */
+    var v = parseInt(lsGet(SND_VOL), 10);
+    if (isFinite(v)) snd.vol = sndClamp(v, 0, 100);
+
+    fillTrackSelect();
+    if ($('vol')) $('vol').value = snd.vol;
+    if ($('volNum')) $('volNum').textContent = snd.vol;
+    paintSound();
+    ensureBgAudio();
+
+    /* 저장된 설정이 없으면 지금 값을 그대로 적어 두어 클라우드와 맞춘다 */
+    if (tid == null) lsSet(SND_TRACK, curTrack().id);
+    if (lsGet(SND_VOL) == null) lsSet(SND_VOL, snd.vol);
+
+    if (isNoise()) prefetchNoise(curTrack(), 900);
+    setTimeout(function(){
+      if (navigator.onLine === false) return;
+      for (var k = 0; k < NOISE_TRACKS.length; k++){
+        if (curTrack().id === NOISE_TRACKS[k].id && !noiseURLs[NOISE_TRACKS[k].id]) continue;
+        prefetchNoise(NOISE_TRACKS[k], 400 + k * 1100);
+      }
+    }, 2600);
+  }
+
+  $('playBtn').addEventListener('click', toggleSound);
   $('vol').addEventListener('input', function(){
     var v = Math.round(Number(this.value));
     if (!isFinite(v)) v = 0;
-    snd.vol = Math.max(0, Math.min(100, v));
-    $('volNum').textContent = snd.vol;
-    try { audio.volume = snd.vol / 100; } catch(e){}
+    snd.vol = sndClamp(v, 0, 100);
+    if ($('volNum')) $('volNum').textContent = snd.vol;
+    applyVolume();
   });
   $('vol').addEventListener('change', function(){ lsSet(SND_VOL, snd.vol); });
+  $('sndTrack').addEventListener('change', function(){ changeTrack(sndIndexOf(this.value), false); });
 
+  /* 화면을 한 번 누르면 iOS에서 막혔던 자체 트랙 재생을 이어 준다 */
   document.addEventListener('pointerdown', function(){
-    if (snd.pending && snd.wantOn && snd.mode !== 'playing' && snd.mode !== 'loading'){
-      snd.pending = false;
-      tryPlay().then(function(ok){ if (!ok) snd.pending = true; });
+    if (snd.resumeOnTap && isNoise() && bgAudio && bgAudio.dataset.track){
+      snd.resumeOnTap = false;
+      var p;
+      try { p = bgAudio.play(); } catch (e) { return; }
+      if (p && p.then) p.then(function(){ setSndMode('playing'); saveSndPrefs(); }, function(){ snd.resumeOnTap = true; });
     }
   }, { passive:true });
 
-  (function initSound(){
-    var v = parseInt(lsGet(SND_VOL), 10);
-    if (isFinite(v)) snd.vol = Math.max(0, Math.min(100, v));
-    snd.wantOn = (lsGet(SND_ON) === '1');
-    $('vol').value = snd.vol;
-    $('volNum').textContent = snd.vol;
-    try { audio.volume = snd.vol / 100; } catch(e){}
-    audio.loop = true;
-    try { audio.setAttribute('playsinline', ''); } catch(e){}
-    audio.addEventListener('playing', function(){ setMode('playing'); snd.pending = false; });
-    audio.addEventListener('pause', function(){
-      if (snd.mode === 'playing' || snd.mode === 'loading') setMode('paused');
-    });
-    audio.addEventListener('waiting', function(){ if (snd.mode === 'playing') setMode('loading'); });
-    audio.addEventListener('error', function(){
-      snd.note = '소리 파일을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.';
-      setMode('error');
-    });
-    if (snd.wantOn){
-      setMode('loading');
-      tryPlay().then(function(ok){
-        if (!ok){
-          snd.pending = true;
-          snd.note = '아이폰은 탭이 있어야 소리가 나요 · 화면을 한 번 누르면 이어서 재생돼요.';
-          setMode('paused');
-        }
-      });
-    } else setMode('idle');
-    try {
-      if ('mediaSession' in navigator){
-        if (window.MediaMetadata){
-          navigator.mediaSession.metadata = new window.MediaMetadata({ title:'카페 소리', artist:'갓생루틴대작전', album:'가리소리 · 카페 소리' });
-        }
-        navigator.mediaSession.setActionHandler('play', play);
-        navigator.mediaSession.setActionHandler('pause', pause);
-        navigator.mediaSession.setActionHandler('stop', pause);
-      }
-    } catch(e){}
+  (function bootSound(){
+    initSound();
+    if (lsGet(SND_ON) === '1' && isNoise()){
+      /* 지난번에 소리를 켜 두었으면 이어서 틀어 본다 (자동재생이 막히면 버튼 안내) */
+      setTimeout(function(){
+        try {
+          playNoise();
+          setTimeout(function(){
+            if (snd.mode === 'loading'){ setSndNote('warn', '아이폰은 화면을 한 번 누르면 이어서 재생돼요.'); setSndMode('paused'); }
+          }, 1800);
+        } catch (e) {}
+      }, 60);
+    }
   })();
 
   /* ═══════════ 시작 · 날짜 넘김 ═══════════ */
@@ -1894,6 +2759,7 @@
   });
 
   boot();
+  startSync();
 })();
 </script>
 </body>
