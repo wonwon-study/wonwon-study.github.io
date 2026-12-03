@@ -178,6 +178,9 @@
   .ring .dot{fill:var(--green-2)}
   .tcenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(4px * var(--s));text-align:center;padding:calc(30px * var(--s))}
   .tval{font-size:calc(34px * var(--s));font-weight:850;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .tval.overtime{color:var(--amber)}
+  .tval.long{font-size:calc(26px * var(--s));letter-spacing:-.04em}
+  .ring .fg.over{stroke:var(--amber)}
   .titem{max-width:100%;font-size:calc(12.5px * var(--s));font-weight:750;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ttags{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
   .tag{
@@ -279,6 +282,9 @@
   .list{display:flex;flex-direction:column;gap:calc(7px * var(--s));margin-top:calc(12px * var(--s))}
   .item{display:flex;align-items:stretch;border-radius:calc(15px * var(--s));background:var(--card2);border:1px solid transparent;transition:background .16s,border-color .16s;overflow:hidden}
   .item .hit{flex:1 1 auto;display:flex;align-items:center;gap:calc(10px * var(--s));min-width:0;padding:calc(11px * var(--s)) calc(4px * var(--s)) calc(11px * var(--s)) calc(12px * var(--s));text-align:left;border-radius:calc(15px * var(--s))}
+  .item .hit button{border:0;background:none;margin:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .item .tickbtn{flex:0 0 auto;display:grid;place-items:center;padding:calc(4px * var(--s));margin-left:calc(-4px * var(--s));border-radius:50%}
+  .item .bodybtn{flex:1 1 auto;min-width:0;display:block}
   .tick{flex:0 0 auto;width:calc(26px * var(--s));height:calc(26px * var(--s));border-radius:50%;border:1.8px solid #d3d7e0;background:#fff;display:grid;place-items:center;font-size:calc(13px * var(--s));font-weight:900;color:transparent;transition:background .16s,border-color .16s,color .16s}
   @media (prefers-color-scheme: dark){ .tick{background:#12151b;border-color:#39404d} }
   .item .body{flex:1 1 auto;min-width:0}
@@ -492,7 +498,7 @@
       </div>
 
       <div class="colR">
-        <section class="card timercard">
+        <section class="card timercard" id="focusCard">
           <div class="cardhead"><h2>집중 타이머</h2><span class="pill" id="focusPill">대기</span></div>
           <div class="tbody">
             <div class="timerwrap">
@@ -568,7 +574,7 @@
           <span class="pill amber" id="todoLeft">남은 0분</span>
         </div>
         <ul class="list" id="list"></ul>
-        <p class="hint">항목을 누르면 완료 · −/＋로 시간 조절 · ⋯로 이름·태그 수정 · ×로 삭제 (5초 안에 되돌릴 수 있어요)</p>
+        <p class="hint">✓를 누르면 완료 · 할일을 누르면 그 일로 타이머 시작 · −/＋로 시간 조절 · ⋯로 이름·태그 수정 · ×로 삭제 (5초 안에 되돌릴 수 있어요)</p>
       </section>
 
       <section class="card addcard">
@@ -1405,20 +1411,34 @@
     li.className = 'item' + (it.done ? ' done' : '') + (it.id === focus.itemId ? ' cur' : '');
     li.setAttribute('data-id', it.id);
 
-    var hit = document.createElement('button');
-    hit.type = 'button';
+    var hit = document.createElement('div');
     hit.className = 'hit';
-    hit.setAttribute('aria-pressed', it.done ? 'true' : 'false');
-    hit.setAttribute('aria-label', it.title + ' ' + it.min + '분, ' + (it.done ? '완료됨' : '미완료'));
+
+    /* ✓ 동그라미: 여기만 완료 / 완료 취소 */
+    var tickBtn = document.createElement('button');
+    tickBtn.type = 'button';
+    tickBtn.className = 'tickbtn';
+    tickBtn.setAttribute('aria-pressed', it.done ? 'true' : 'false');
+    tickBtn.setAttribute('aria-label', (it.done ? '완료 취소' : '완료') + ': ' + it.title);
     var tick = document.createElement('span'); tick.className = 'tick'; tick.textContent = '✓';
+    tickBtn.appendChild(tick);
+    tickBtn.addEventListener('click', function(e){ e.stopPropagation(); toggleItem(it.id); });
+
+    /* 할일 본문: 누르면 완료 체크가 아니라 그 할 일로 타이머를 열고 메인 화면으로 이동한다 */
+    var bodyBtn = document.createElement('button');
+    bodyBtn.type = 'button';
+    bodyBtn.className = 'bodybtn';
+    bodyBtn.setAttribute('aria-label', it.title + ' ' + it.min + '분 · 집중 타이머로 시작');
     var body = document.createElement('span'); body.className = 'body';
     var name = document.createElement('span'); name.className = 'name'; name.textContent = it.title;
     var tags = document.createElement('span'); tags.className = 'tags';
     tags.appendChild(tagEl(it.cat));
     var sj = subjEl(it.sub); if (sj) tags.appendChild(sj);
     body.appendChild(name); body.appendChild(tags);
-    hit.appendChild(tick); hit.appendChild(body);
-    hit.addEventListener('click', function(){ toggleItem(it.id); });
+    bodyBtn.appendChild(body);
+    bodyBtn.addEventListener('click', function(e){ e.stopPropagation(); focusFromTodo(it.id); });
+
+    hit.appendChild(tickBtn); hit.appendChild(bodyBtn);
 
     var acts = document.createElement('div'); acts.className = 'acts';
     var upBtn = document.createElement('button');
@@ -1730,7 +1750,8 @@
   /* ═══════════ 집중 타이머 ═══════════ */
   var FOCUS = ROOT + 'focus.';
   var RING_LEN = 2 * Math.PI * 88;
-  var focus = { min:40, itemId:'', state:'idle', endAt:0, remainMs:0 };
+  var OVERTIME_MAX_MS = 12 * 3600000;   /* 밤새 켜 둬도 초과 시간은 최대 12시간까지만 인정 */
+  var focus = { min:40, itemId:'', state:'idle', endAt:0, remainMs:0, overtimeAlerted:false };
 
   function saveFocus(){
     lsSet(FOCUS + 'min', focus.min);
@@ -1738,6 +1759,7 @@
     lsSet(FOCUS + 'state', focus.state);
     lsSet(FOCUS + 'endAt', focus.endAt || 0);
     lsSet(FOCUS + 'remain', focus.remainMs || 0);
+    lsSet(FOCUS + 'overAlert', focus.overtimeAlerted ? '1' : '0');
   }
   function loadFocus(){
     var m = parseInt(lsGet(FOCUS + 'min'), 10);
@@ -1746,18 +1768,12 @@
     focus.state = lsGet(FOCUS + 'state') || 'idle';
     focus.endAt = Number(lsGet(FOCUS + 'endAt')) || 0;
     focus.remainMs = Number(lsGet(FOCUS + 'remain')) || 0;
+    focus.overtimeAlerted = lsGet(FOCUS + 'overAlert') === '1';
 
     if (focus.state === 'run'){
-      if (focus.endAt > Date.now()){
-        focus.remainMs = focus.endAt - Date.now();
-      } else {
-        // 앱을 닫아 둔 사이 타이머가 끝남 → 계획 시간만큼 세션 기록
-        // (클라우드 기록을 받아오는 중이면 기록하지 않는다 — 타이머를 돌린 기기가 따로 기록한다)
-        if (!sync.applying) recordSession(focus.min * 60, focus.endAt - focus.min * 60000, focus.endAt);
-        focus.state = 'idle'; focus.remainMs = 0; focus.endAt = 0;
-        saveFocus();
-        setTimeout(function(){ toast('타이머가 끝났어요 · 완료 체크를 눌러 주세요'); }, 400);
-      }
+      // 계획 시간을 넘겨도 멈추지 않는다 — 앱을 닫아 둔 사이 지난 시간도 초과로 그대로 이어서 잰다
+      focus.remainMs = focus.endAt - Date.now();
+      if (focus.remainMs <= 0 && !focus.overtimeAlerted) focus.overtimeAlerted = true;
     }
   }
   function currentItem(){
@@ -1772,6 +1788,18 @@
     saveFocus();
     if (!silent) { renderTimerStatic(); renderTodo(); }
     else renderTimerStatic();
+  }
+  /* 할일 본문을 누르면: 그 할 일을 타이머에 올리고 메인(집중 타이머) 화면으로 데려간다 */
+  function focusFromTodo(id){
+    if (!byId(id)) return;
+    if (state.tab !== 'main') showTab('main');
+    selectFocus(id);
+    var card = $('focusCard');
+    if (!card) return;
+    setTimeout(function(){
+      try { card.scrollIntoView({ behavior:'smooth', block:'center' }); }
+      catch(e){ card.scrollIntoView(); }
+    }, 80);
   }
   function syncFocusSelect(){
     var sel = $('focusItem');
@@ -1802,25 +1830,61 @@
   });
 
   function timerTotalMs(){ return focus.min * 60000; }
-  function remainMs(){
-    if (focus.state === 'run') return Math.max(0, focus.endAt - Date.now());
-    return focus.remainMs > 0 ? focus.remainMs : timerTotalMs();
+  /* 남은 시간(ms). 0 아래로 내려가면 그만큼이 초과 시간이다. */
+  function rawRemainMs(){
+    if (focus.state === 'run') return focus.endAt - Date.now();
+    if (focus.state === 'pause') return focus.remainMs;
+    return timerTotalMs();
+  }
+  /* 초과 시간(ms) — 최대 12시간까지만 인정 */
+  function overtimeMs(){
+    if (focus.state === 'idle') return 0;
+    return Math.max(0, Math.min(OVERTIME_MAX_MS, -rawRemainMs()));
+  }
+  function overClock(ms){
+    var sec = Math.floor(ms / 1000);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (h) return '+' + pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+    return '+' + pad2(m) + ':' + pad2(s);
   }
   function paintTimer(){
-    var r = remainMs();
+    var raw = rawRemainMs();
     var total = timerTotalMs();
-    var sec = Math.ceil(r / 1000);
-    $('tval').textContent = pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
-    var frac = total ? Math.max(0, Math.min(1, r / total)) : 1;
-    $('ringFg').style.strokeDasharray = RING_LEN;
-    $('ringFg').style.strokeDashoffset = RING_LEN * (1 - frac);
+    var over = overtimeMs();
+    var tval = $('tval'), ring = $('ringFg');
+    if (over > 0){
+      /* 00:00을 지나면 멈추지 않고 초과 시간(+MM:SS)을 계속 보여 준다 */
+      tval.textContent = overClock(over);
+      tval.classList.add('overtime');
+      tval.classList.toggle('long', over >= 3600000);
+      ring.classList.add('over');
+      ring.style.strokeDasharray = RING_LEN;
+      ring.style.strokeDashoffset = 0;
+    } else {
+      var r = Math.max(0, raw);
+      var sec = Math.ceil(r / 1000);
+      tval.textContent = pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
+      tval.classList.remove('overtime');
+      tval.classList.remove('long');
+      ring.classList.remove('over');
+      var frac = total ? Math.max(0, Math.min(1, r / total)) : 1;
+      ring.style.strokeDasharray = RING_LEN;
+      ring.style.strokeDashoffset = RING_LEN * (1 - frac);
+    }
     var pill = $('focusPill');
-    if (focus.state === 'run'){ pill.className = 'pill green'; pill.textContent = '집중 중'; }
-    else if (focus.state === 'pause'){ pill.className = 'pill amber'; pill.textContent = '일시정지'; }
+    if (focus.state === 'run'){
+      if (over > 0){ pill.className = 'pill amber'; pill.textContent = '초과 집중 중'; }
+      else { pill.className = 'pill green'; pill.textContent = '집중 중'; }
+    }
+    else if (focus.state === 'pause'){
+      pill.className = 'pill amber';
+      pill.textContent = over > 0 ? '초과 일시정지' : '일시정지';
+    }
     else { pill.className = 'pill'; pill.textContent = '대기'; }
     var st = $('tStart');
     if (focus.state === 'run'){ st.className = 'btn-primary stop'; st.textContent = '일시정지'; }
-    else { st.className = 'btn-primary'; st.textContent = focus.remainMs > 0 && focus.remainMs < total ? '계속' : '시작'; }
+    else if (focus.state === 'pause'){ st.className = 'btn-primary'; st.textContent = over > 0 ? '초과 계속' : '계속'; }
+    else { st.className = 'btn-primary'; st.textContent = (focus.remainMs > 0 && focus.remainMs < total) ? '계속' : '시작'; }
     Array.prototype.forEach.call($('tPresets').querySelectorAll('button'), function(b){
       b.classList.toggle('on', Number(b.getAttribute('data-m')) === focus.min);
     });
@@ -1847,37 +1911,33 @@
   }
   function startTimer(){
     if (focus.state === 'run'){
-      focus.remainMs = Math.max(0, focus.endAt - Date.now());
+      /* 일시정지해도 초과 시간(음수)을 그대로 보존한다 */
+      focus.remainMs = focus.endAt - Date.now();
       focus.state = 'pause';
       saveFocus(); paintTimer();
       return;
     }
     if (!currentItem()){ toast('먼저 할 일을 추가해 주세요'); return; }
     if (!focus.itemId && currentItem()) focus.itemId = currentItem().id;
-    var base = (focus.remainMs > 0 && focus.remainMs < timerTotalMs()) ? focus.remainMs : timerTotalMs();
+    var base = (focus.state === 'pause') ? focus.remainMs
+             : ((focus.remainMs > 0 && focus.remainMs < timerTotalMs()) ? focus.remainMs : timerTotalMs());
+    /* 초과 중 재개는 음수만큼 뒤에서 이어 간다 → 초과 시간이 끊기지 않는다 */
     focus.endAt = Date.now() + base;
     focus.state = 'run';
     saveFocus(); paintTimer();
   }
   function resetTimer(){
-    focus.state = 'idle'; focus.endAt = 0; focus.remainMs = 0;
+    focus.state = 'idle'; focus.endAt = 0; focus.remainMs = 0; focus.overtimeAlerted = false;
     saveFocus(); paintTimer(); renderTodo();
     toast('타이머를 초기화했어요');
   }
-  function finishTimer(){
-    var end = focus.endAt || Date.now();
-    var begin = end - timerTotalMs();
-    recordSession(Math.round(timerTotalMs() / 1000), begin, end);
-    focus.state = 'idle'; focus.endAt = 0; focus.remainMs = 0;
-    saveFocus(); paintTimer();
-    toast('타이머가 끝났어요 · 완료 체크를 눌러 주세요');
-    if (navigator.vibrate){ try { navigator.vibrate([80, 60, 80]); } catch(e){} }
-  }
   function completeItem(){
     var it = currentItem();
-    var elapsed = 0;
-    if (focus.state === 'run') elapsed = Math.round((timerTotalMs() - Math.max(0, focus.endAt - Date.now())) / 1000);
-    else if (focus.remainMs > 0) elapsed = Math.round((timerTotalMs() - focus.remainMs) / 1000);
+    var total = timerTotalMs();
+    /* 계획 시간 + 초과 시간 전체를 기록한다 (초과는 최대 12시간까지만) */
+    var elapsed = Math.max(0, Math.round((total - rawRemainMs()) / 1000));
+    elapsed = Math.min(elapsed, Math.round((total + OVERTIME_MAX_MS) / 1000));
+    var overSec = Math.max(0, elapsed - Math.round(total / 1000));
     if (elapsed >= 30){
       recordSession(elapsed, Date.now() - elapsed * 1000, Date.now());
     }
@@ -1886,10 +1946,12 @@
       setItemField(state.date, it.id, 'c', '1');
       reload();
     }
-    focus.state = 'idle'; focus.endAt = 0; focus.remainMs = 0;
+    focus.state = 'idle'; focus.endAt = 0; focus.remainMs = 0; focus.overtimeAlerted = false;
     saveFocus();
     renderMain(); renderTodo(); renderTimerStatic();
-    toast(it ? ('완료: ' + it.title + (elapsed >= 30 ? ' · ' + Math.round(elapsed / 60) + '분 기록' : '')) : '완료했어요');
+    var note = elapsed >= 30 ? ' · ' + Math.round(elapsed / 60) + '분 기록' : '';
+    if (overSec >= 30) note += ' (초과 ' + fmtMin(overSec / 60) + ' 포함)';
+    toast(it ? ('완료: ' + it.title + note) : '완료했어요');
   }
   function recordSession(sec, begin, end){
     sec = Math.round(sec);
@@ -1914,15 +1976,20 @@
     b.addEventListener('click', function(){
       if (focus.state === 'run') return;
       focus.min = Number(b.getAttribute('data-m')) || 40;
-      focus.remainMs = 0; focus.state = 'idle';
+      focus.remainMs = 0; focus.state = 'idle'; focus.overtimeAlerted = false;
       saveFocus(); paintTimer();
     });
   });
   setInterval(function(){
-    if (focus.state === 'run'){
-      if (focus.endAt <= Date.now()) finishTimer();
-      else paintTimer();
+    if (focus.state !== 'run') return;
+    if (focus.endAt <= Date.now() && !focus.overtimeAlerted){
+      /* 00:00 도달: 한 번만 알리고, 타이머는 멈추지 않고 초과 시간을 계속 잰다 */
+      focus.overtimeAlerted = true;
+      saveFocus();
+      if (navigator.vibrate){ try { navigator.vibrate([80, 60, 80]); } catch(e){} }
+      toast('계획 시간 완료 · 초과 시간 측정 중');
     }
+    paintTimer();
   }, 400);
 
   /* ═══════════ 요약 ═══════════ */
