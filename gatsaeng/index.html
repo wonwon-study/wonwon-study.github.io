@@ -1822,8 +1822,10 @@
       focus.min = m; focus.minItem = id;
       focus.remainMs = 0; focus.overtimeAlerted = false;
     } else if (m !== focus.min){
-      /* 도는 중에는 남은 시간을 건드리지 않는다 */
-      toast('타이머가 도는 중이라 시간은 그대로 둬요 · 일시정지한 뒤 −5/+5분으로 맞춰요');
+      /* 도는 중·일시정지 중에는 남은 시간을 건드리지 않는다 */
+      toast(focus.state === 'pause'
+        ? '일시정지 중이라 그 할 일의 설정 시간은 올리지 않아요 · −5/+5분으로 맞춰요'
+        : '타이머가 도는 중이라 시간은 그대로 둬요 · 일시정지한 뒤 −5/+5분으로 맞춰요');
     }
     saveFocus();
     if (!silent) { renderTimerStatic(); renderTodo(); }
