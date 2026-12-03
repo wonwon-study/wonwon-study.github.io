@@ -539,7 +539,7 @@
               <label class="pick"><span>지금 할 일</span><select id="focusItem" aria-label="지금 할 일"></select></label>
             </div>
           </div>
-          <p class="hint" id="timerHint">할일을 누르면 그 할일의 설정 시간으로 잡혀요 · 시간은 −5/+5분으로 조정 · 00:00을 지나면 초과 시간을 계속 재고, 완료 체크 때 기록돼요</p>
+          <p class="hint" id="timerHint">할일을 누르면 그 할일의 설정 시간으로 잡혀요 · 시간은 −5/+5분으로 조정(타이머가 도는 중에는 잠겨요) · 00:00을 지나면 초과 시간을 계속 재고, 완료 체크 때 기록돼요</p>
         </section>
 
         <section class="card player" aria-label="카페 소리 플레이어">
@@ -1823,7 +1823,7 @@
       focus.remainMs = 0; focus.overtimeAlerted = false;
     } else if (m !== focus.min){
       /* 도는 중에는 남은 시간을 건드리지 않는다 */
-      toast('타이머가 도는 중이라 시간은 그대로 둬요 · 초기화한 뒤 −5/+5분으로 맞춰요');
+      toast('타이머가 도는 중이라 시간은 그대로 둬요 · 일시정지한 뒤 −5/+5분으로 맞춰요');
     }
     saveFocus();
     if (!silent) { renderTimerStatic(); renderTodo(); }
@@ -1925,13 +1925,12 @@
     if (focus.state === 'run'){ st.className = 'btn-primary stop'; st.textContent = '일시정지'; }
     else if (focus.state === 'pause'){ st.className = 'btn-primary'; st.textContent = over > 0 ? '초과 계속' : '계속'; }
     else { st.className = 'btn-primary'; st.textContent = (focus.remainMs > 0 && focus.remainMs < total) ? '계속' : '시작'; }
-    /* 5분 간격 가감: 대기 중에만 열고, 가운데에 현재 시간을 보여 준다 */
+    /* 5분 간격 가감: 타이머가 실제로 도는 중(run)에만 잠그고, 대기·일시정지에서는 열어 둔다 */
     var nowEl = $('tNow');
     if (nowEl) nowEl.textContent = focus.min + '분';
-    var locked = (focus.state !== 'idle');
     var minusBtn = $('tMinus'), plusBtn = $('tPlus');
-    if (minusBtn) minusBtn.disabled = locked || focus.min <= FOCUS_MIN;
-    if (plusBtn) plusBtn.disabled = locked || focus.min >= FOCUS_MAX;
+    if (minusBtn) minusBtn.disabled = adjustableMinDown() <= 0;
+    if (plusBtn) plusBtn.disabled = adjustableMinUp() <= 0;
   }
   function renderTimerStatic(){
     var it = currentItem();
@@ -2016,17 +2015,42 @@
   $('tStart').addEventListener('click', startTimer);
   $('tReset').addEventListener('click', resetTimer);
   $('tDone').addEventListener('click', completeItem);
-  /* 타이머 시간을 5분 단위로 줄이고 늘린다 (대기 중에만) */
+  /* 지금 −5분을 누르면 실제로 줄어드는 분 (0이면 버튼을 잠근다) */
+  function adjustableMinDown(){
+    if (focus.state === 'run') return 0;          /* 도는 중에는 시간을 못 바꾼다 */
+    if (focus.min <= FOCUS_MIN) return 0;         /* 계획 시간 5분 하한 */
+    var room = focus.min - FOCUS_MIN;             /* 남은 계획 여유(분) */
+    if (focus.state === 'pause' && focus.remainMs >= 0){
+      /* 일시정지 중에는 이미 집중한 시간을 깎지 않도록, 남은 시간(온전한 분)까지만 줄인다 */
+      room = Math.min(room, Math.floor(focus.remainMs / 60000));
+    }
+    return Math.min(5, room);
+  }
+  /* 지금 +5분을 누르면 실제로 늘어나는 분 (0이면 버튼을 잠근다) */
+  function adjustableMinUp(){
+    if (focus.state === 'run') return 0;
+    return Math.min(5, FOCUS_MAX - focus.min);
+  }
+  /* 타이머 시간을 5분 단위로 줄이고 늘린다 (대기 중, 그리고 일시정지 중) */
   function adjustFocusMin(delta){
-    if (focus.state !== 'idle'){
-      toast('타이머를 초기화한 뒤에 시간을 바꿀 수 있어요');
+    if (focus.state === 'run'){
+      /* 도는 중에는 시간을 바꾸지 않는다 — 일시정지한 뒤 조정 */
+      toast('타이머가 도는 중에는 시간을 바꿀 수 없어요 · 일시정지한 뒤 조정해요');
       return;
     }
     var cur = Number(focus.min) || DEFAULT_FOCUS_MIN;
-    var next = Math.max(FOCUS_MIN, Math.min(FOCUS_MAX, cur + delta));
-    if (next === cur) return;
-    focus.min = next; focus.minItem = focus.itemId || focus.minItem;
-    focus.remainMs = 0; focus.endAt = 0; focus.overtimeAlerted = false;
+    var stepMin = (delta < 0) ? -adjustableMinDown() : adjustableMinUp();
+    if (!stepMin) return;
+    focus.min = cur + stepMin;
+    focus.minItem = focus.itemId || focus.minItem;
+    if (focus.state === 'pause'){
+      /* 남은 시간과 계획 시간을 같은 폭으로 옮긴다 → 이미 집중한 시간(계획 − 남은)은 그대로 유지된다 */
+      focus.remainMs = (Number(focus.remainMs) || 0) + stepMin * 60000;
+      if (focus.remainMs > 0) focus.overtimeAlerted = false;   /* 초과 일시정지에서 양수로 돌아오면 다시 일반 카운트다운 */
+      focus.endAt = 0;
+    } else {
+      focus.remainMs = 0; focus.endAt = 0; focus.overtimeAlerted = false;
+    }
     saveFocus(); paintTimer();
   }
   if ($('tMinus')) $('tMinus').addEventListener('click', function(){ adjustFocusMin(-5); });
