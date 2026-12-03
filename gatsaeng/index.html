@@ -203,13 +203,21 @@
   .btn-primary.stop{background:var(--amber)}
   .btn-ghost{background:var(--card2);color:var(--ink2);border:1.5px solid var(--line)}
   .btn-ghost:active{background:var(--card3)}
-  .tpresets{display:flex;gap:calc(5px * var(--s))}
+  .tpresets{display:flex;align-items:stretch;gap:calc(5px * var(--s))}
   .tpresets button{
     flex:1 1 0;height:calc(34px * var(--s));border-radius:calc(10px * var(--s));
     background:var(--card2);color:var(--sub);font-size:calc(11.5px * var(--s));font-weight:750;
     border:1.5px solid transparent;
   }
   .tpresets button.on{background:var(--green-soft);color:var(--green);border-color:var(--green-line)}
+  .tpresets button:active{background:var(--card3)}
+  .tpresets button:disabled{opacity:.4;cursor:not-allowed}
+  .tpresets .tnow{
+    flex:1.4 1 0;display:flex;align-items:center;justify-content:center;height:calc(34px * var(--s));
+    border-radius:calc(10px * var(--s));background:var(--green-soft);color:var(--green);
+    border:1.5px solid var(--green-line);font-size:calc(12.5px * var(--s));font-weight:820;
+    letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
   .pick{display:flex;align-items:center;gap:8px;margin-top:calc(4px * var(--s))}
   .pick span{flex:0 0 auto;font-size:calc(11.5px * var(--s));font-weight:750;color:var(--sub)}
   .pick select{flex:1 1 auto;min-width:0;height:calc(42px * var(--s));border-radius:calc(12px * var(--s));background:var(--card2);border:1.5px solid var(--line);padding:0 calc(10px * var(--s));font-size:calc(13px * var(--s));font-weight:650}
@@ -431,7 +439,7 @@
     .colR{position:sticky;top:calc(74px * var(--s))}
     .minilist{display:block}
     .tbody{flex-direction:row;align-items:center;gap:calc(13px * var(--s));margin-top:calc(7px * var(--s))}
-    .tpresets button{height:calc(30px * var(--s))}
+    .tpresets button,.tpresets .tnow{height:calc(30px * var(--s))}
     .timercard .hint{margin-top:calc(6px * var(--s))}
     .tacts{gap:calc(7px * var(--s))}
     .timerwrap{flex:0 0 auto;width:min(52%, calc(235px * var(--s)))}
@@ -512,7 +520,7 @@
                 <circle class="fg" id="ringFg" cx="100" cy="100" r="88"/>
               </svg>
               <div class="tcenter">
-                <div class="tval" id="tval">40:00</div>
+                <div class="tval" id="tval">25:00</div>
                 <div class="titem" id="titem">할 일을 골라 주세요</div>
                 <div class="ttags" id="ttags"></div>
               </div>
@@ -524,15 +532,14 @@
                 <button class="btn-ghost" id="tDone" type="button">완료 체크</button>
               </div>
               <div class="tpresets" id="tPresets">
-                <button type="button" data-m="25">25분</button>
-                <button type="button" data-m="40">40분</button>
-                <button type="button" data-m="60">60분</button>
-                <button type="button" data-m="90">90분</button>
+                <button type="button" id="tMinus" aria-label="타이머 시간 5분 줄이기">−5분</button>
+                <span class="tnow" id="tNow" aria-live="polite">25분</span>
+                <button type="button" id="tPlus" aria-label="타이머 시간 5분 늘리기">+5분</button>
               </div>
               <label class="pick"><span>지금 할 일</span><select id="focusItem" aria-label="지금 할 일"></select></label>
             </div>
           </div>
-          <p class="hint" id="timerHint">할일을 누르면 여기로 잡혀요 · 00:00을 지나면 초과 시간을 계속 재고, 완료 체크 때 기록돼요</p>
+          <p class="hint" id="timerHint">할일을 누르면 그 할일의 설정 시간으로 잡혀요 · 시간은 −5/+5분으로 조정 · 00:00을 지나면 초과 시간을 계속 재고, 완료 체크 때 기록돼요</p>
         </section>
 
         <section class="card player" aria-label="카페 소리 플레이어">
@@ -1516,6 +1523,12 @@
     if (!it) return;
     it.min = Math.max(1, Math.min(600, it.min + delta));
     setItemField(state.date, id, 'm', it.min);
+    /* 지금 타이머에 올라온 할 일이면, 대기 중일 때 타이머 시간도 같이 맞춘다 */
+    if (focus.itemId === id && focus.state === 'idle'){
+      focus.min = itemMinutes(it); focus.minItem = id;
+      focus.remainMs = 0; focus.overtimeAlerted = false;
+      saveFocus(); paintTimer();
+    }
     renderMain(); renderTodo();
     if (state.tab === 'sum') renderSummary();
   }
@@ -1751,10 +1764,14 @@
   var FOCUS = ROOT + 'focus.';
   var RING_LEN = 2 * Math.PI * 88;
   var OVERTIME_MAX_MS = 12 * 3600000;   /* 밤새 켜 둬도 초과 시간은 최대 12시간까지만 인정 */
-  var focus = { min:40, itemId:'', state:'idle', endAt:0, remainMs:0, overtimeAlerted:false };
+  var FOCUS_MIN = 5;            /* −5분 반복으로 내려갈 수 있는 최소 시간 */
+  var FOCUS_MAX = 600;          /* 할 일 설정 시간과 같은 상한 */
+  var DEFAULT_FOCUS_MIN = 25;   /* 할 일에 시간이 없을 때 쓰는 기본값 */
+  var focus = { min:25, minItem:'', itemId:'', state:'idle', endAt:0, remainMs:0, overtimeAlerted:false };
 
   function saveFocus(){
     lsSet(FOCUS + 'min', focus.min);
+    lsSet(FOCUS + 'minItem', focus.minItem || '');
     lsSet(FOCUS + 'item', focus.itemId || '');
     lsSet(FOCUS + 'state', focus.state);
     lsSet(FOCUS + 'endAt', focus.endAt || 0);
@@ -1764,11 +1781,18 @@
   function loadFocus(){
     var m = parseInt(lsGet(FOCUS + 'min'), 10);
     if (isFinite(m) && m >= 1 && m <= 600) focus.min = m;
+    focus.minItem = lsGet(FOCUS + 'minItem') || '';
     focus.itemId = lsGet(FOCUS + 'item') || '';
     focus.state = lsGet(FOCUS + 'state') || 'idle';
     focus.endAt = Number(lsGet(FOCUS + 'endAt')) || 0;
     focus.remainMs = Number(lsGet(FOCUS + 'remain')) || 0;
     focus.overtimeAlerted = lsGet(FOCUS + 'overAlert') === '1';
+    /* 대기 중이면 타이머 시간이 지금 할 일의 설정 시간과 맞는지 본다 (수동으로 바꾼 시간은 그 할 일에 한해 지킨다) */
+    if (focus.state === 'idle'){
+      var ci = currentItem();
+      if (ci && focus.minItem !== ci.id){ focus.min = itemMinutes(ci); focus.minItem = ci.id; }
+      else if (!ci && !(isFinite(m) && m >= 1 && m <= FOCUS_MAX)) focus.min = DEFAULT_FOCUS_MIN;
+    }
 
     if (focus.state === 'run'){
       // 계획 시간을 넘겨도 멈추지 않는다 — 앱을 닫아 둔 사이 지난 시간도 초과로 그대로 이어서 잰다
@@ -1782,9 +1806,25 @@
     for (var i = 0; i < state.items.length; i++){ if (!state.items[i].done) return state.items[i]; }
     return state.items[0] || null;
   }
+  /* 할 일에 적힌 분을 타이머 기본 시간으로 쓴다 (없거나 잘못됐으면 25분) */
+  function itemMinutes(it){
+    var m = Number(it && it.min);
+    if (!isFinite(m) || m <= 0) return DEFAULT_FOCUS_MIN;
+    return Math.max(1, Math.min(FOCUS_MAX, Math.round(m)));
+  }
   function selectFocus(id, silent){
-    if (!byId(id)) return;
+    var it = byId(id);
+    if (!it) return;
     focus.itemId = id;
+    var m = itemMinutes(it);
+    if (focus.state === 'idle'){
+      /* 대기 중이면 그 할 일의 설정 시간을 그대로 타이머에 올린다 */
+      focus.min = m; focus.minItem = id;
+      focus.remainMs = 0; focus.overtimeAlerted = false;
+    } else if (m !== focus.min){
+      /* 도는 중에는 남은 시간을 건드리지 않는다 */
+      toast('타이머가 도는 중이라 시간은 그대로 둬요 · 초기화한 뒤 −5/+5분으로 맞춰요');
+    }
     saveFocus();
     if (!silent) { renderTimerStatic(); renderTodo(); }
     else renderTimerStatic();
@@ -1885,9 +1925,13 @@
     if (focus.state === 'run'){ st.className = 'btn-primary stop'; st.textContent = '일시정지'; }
     else if (focus.state === 'pause'){ st.className = 'btn-primary'; st.textContent = over > 0 ? '초과 계속' : '계속'; }
     else { st.className = 'btn-primary'; st.textContent = (focus.remainMs > 0 && focus.remainMs < total) ? '계속' : '시작'; }
-    Array.prototype.forEach.call($('tPresets').querySelectorAll('button'), function(b){
-      b.classList.toggle('on', Number(b.getAttribute('data-m')) === focus.min);
-    });
+    /* 5분 간격 가감: 대기 중에만 열고, 가운데에 현재 시간을 보여 준다 */
+    var nowEl = $('tNow');
+    if (nowEl) nowEl.textContent = focus.min + '분';
+    var locked = (focus.state !== 'idle');
+    var minusBtn = $('tMinus'), plusBtn = $('tPlus');
+    if (minusBtn) minusBtn.disabled = locked || focus.min <= FOCUS_MIN;
+    if (plusBtn) plusBtn.disabled = locked || focus.min >= FOCUS_MAX;
   }
   function renderTimerStatic(){
     var it = currentItem();
@@ -1972,14 +2016,21 @@
   $('tStart').addEventListener('click', startTimer);
   $('tReset').addEventListener('click', resetTimer);
   $('tDone').addEventListener('click', completeItem);
-  Array.prototype.forEach.call($('tPresets').querySelectorAll('button'), function(b){
-    b.addEventListener('click', function(){
-      if (focus.state === 'run') return;
-      focus.min = Number(b.getAttribute('data-m')) || 40;
-      focus.remainMs = 0; focus.state = 'idle'; focus.overtimeAlerted = false;
-      saveFocus(); paintTimer();
-    });
-  });
+  /* 타이머 시간을 5분 단위로 줄이고 늘린다 (대기 중에만) */
+  function adjustFocusMin(delta){
+    if (focus.state !== 'idle'){
+      toast('타이머를 초기화한 뒤에 시간을 바꿀 수 있어요');
+      return;
+    }
+    var cur = Number(focus.min) || DEFAULT_FOCUS_MIN;
+    var next = Math.max(FOCUS_MIN, Math.min(FOCUS_MAX, cur + delta));
+    if (next === cur) return;
+    focus.min = next; focus.minItem = focus.itemId || focus.minItem;
+    focus.remainMs = 0; focus.endAt = 0; focus.overtimeAlerted = false;
+    saveFocus(); paintTimer();
+  }
+  if ($('tMinus')) $('tMinus').addEventListener('click', function(){ adjustFocusMin(-5); });
+  if ($('tPlus')) $('tPlus').addEventListener('click', function(){ adjustFocusMin(5); });
   setInterval(function(){
     if (focus.state !== 'run') return;
     if (focus.endAt <= Date.now() && !focus.overtimeAlerted){
