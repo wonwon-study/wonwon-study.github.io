@@ -366,6 +366,9 @@
   .sess .nm{flex:1 1 auto;min-width:0;font-size:calc(13px * var(--s));font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sess .du{flex:0 0 auto;font-size:calc(11.5px * var(--s));font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
   .sess .catdot{flex:0 0 auto;width:8px;height:8px;border-radius:50%}
+  .sess .st{flex:0 0 auto;font-size:calc(10px * var(--s));font-weight:800;padding:2px 7px 3px;border-radius:999px;background:var(--amber-soft);color:var(--amber);letter-spacing:-.01em;white-space:nowrap}
+  .sess .st.run{background:var(--green-soft);color:var(--green)}
+  .sess.hold .du{color:var(--amber)}
   .exportrow{display:flex;gap:calc(8px * var(--s));margin-top:calc(14px * var(--s));flex-wrap:wrap}
   .exportrow button,.exportrow a{flex:1 1 0;min-width:calc(120px * var(--s));height:calc(44px * var(--s));border-radius:calc(12px * var(--s));display:flex;align-items:center;justify-content:center;gap:6px;font-size:calc(12.5px * var(--s));font-weight:750;text-decoration:none;background:var(--card2);border:1.5px solid var(--line);color:var(--ink2)}
   .exportrow button:active,.exportrow a:active{background:var(--card3)}
@@ -539,7 +542,7 @@
               <label class="pick"><span>지금 할 일</span><select id="focusItem" aria-label="지금 할 일"></select></label>
             </div>
           </div>
-          <p class="hint" id="timerHint">할일을 누르면 그 할일의 설정 시간으로 잡혀요 · 시간은 −5/+5분으로 조정(타이머가 도는 중에는 잠겨요) · 00:00을 지나면 초과 시간을 계속 재고, 완료 체크 때 기록돼요</p>
+          <p class="hint" id="timerHint">할일을 누르면 그 할일의 설정 시간으로 잡혀요 · 시간은 −5/+5분으로 조정(타이머가 도는 중에는 잠겨요) · 00:00을 지나면 초과 시간을 계속 재고, 완료 체크 때 기록돼요 · 일시정지하면 완료 체크 없이 요약 세션에 진행 기록으로 남아요</p>
         </section>
 
         <section class="card player" aria-label="카페 소리 플레이어">
@@ -663,7 +666,7 @@
           <button id="csvBtn" type="button">CSV로 저장</button>
           <a href="prompt:갓생루틴대작전 요약 탭 기록을 구글 시트로 정리해 줘">시트로 보내기</a>
         </div>
-        <p class="hint">CSV는 지금 보고 있는 기간의 기록이에요 · 시트로 보내면 내가 정리해 줄게요</p>
+        <p class="hint">CSV는 지금 보고 있는 기간의 기록이에요 · 시트로 보내면 내가 정리해 줄게요 · 일시정지한 세션은 완료 체크 없이 <b>일시정지</b>로 남아요</p>
       </section>
     </div>
   </section>
@@ -1177,7 +1180,7 @@
       var rest = k.slice(pre.length), dot = rest.lastIndexOf('.');
       if (dot <= 0) continue;
       var id = rest.slice(0, dot), f = rest.slice(dot + 1);
-      if (!map[id]) map[id] = { id:id, date:date, b:0, e:0, sec:0, item:'', title:'', cat:'공부', sub:'' };
+      if (!map[id]) map[id] = { id:id, date:date, b:0, e:0, sec:0, item:'', title:'', cat:'공부', sub:'', st:'d' };
       var v = lsGet(k);
       if (f === 'b') map[id].b = Number(v) || 0;
       else if (f === 'e') map[id].e = Number(v) || 0;
@@ -1186,6 +1189,7 @@
       else if (f === 'title') map[id].title = v || '';
       else if (f === 'cat') map[id].cat = v || '공부';
       else if (f === 'sub') map[id].sub = v || '';
+      else if (f === 'st') map[id].st = v || 'd';
     }
     var arr = [];
     for (var id2 in map){ if (Object.prototype.hasOwnProperty.call(map, id2)) arr.push(map[id2]); }
@@ -1193,9 +1197,11 @@
     return arr;
   }
 
+  /* 세션 한 건: st = 'd' 완료 · 'p' 일시정지(진행) — st가 없는 예전 기록은 완료로 본다 */
   function addSession(date, s){
-    /* 시작 시각 + 길이로 id를 정해, 두 기기가 같은 세션을 동시에 기록해도 한 건으로 합쳐지게 한다 */
-    var id = 'x' + Number(s.b).toString(36) + '-' + Number(s.sec || 0).toString(36);
+    /* 시작 시각 + 길이로 id를 정해, 두 기기가 같은 세션을 동시에 기록해도 한 건으로 합쳐지게 한다
+       (일시정지로 남긴 진행 세션은 s.id 를 그대로 써서, 재개·재일시정지 때 같은 행을 갱신한다) */
+    var id = s.id || ('x' + Number(s.b).toString(36) + '-' + Number(s.sec || 0).toString(36));
     lsSet(dk(date) + 's.' + id + '.b', s.b);
     lsSet(dk(date) + 's.' + id + '.e', s.e);
     lsSet(dk(date) + 's.' + id + '.sec', s.sec);
@@ -1203,6 +1209,19 @@
     lsSet(dk(date) + 's.' + id + '.title', s.title || '');
     lsSet(dk(date) + 's.' + id + '.cat', s.cat || '공부');
     lsSet(dk(date) + 's.' + id + '.sub', s.sub || '');
+    lsSet(dk(date) + 's.' + id + '.st', s.st || 'd');
+    return id;
+  }
+  /* 같은 세션의 값만 덮어쓴다 (새로 쌓지 않는다) */
+  function updateSession(date, id, patch){
+    if (!date || !id) return;
+    ['b','e','sec','item','title','cat','sub','st'].forEach(function(f){
+      if (patch[f] !== undefined) lsSet(dk(date) + 's.' + id + '.' + f, patch[f]);
+    });
+  }
+  function hasSession(date, id){
+    if (!date || !id) return false;
+    return lsGet(dk(date) + 's.' + id + '.sec') != null;
   }
 
   /* ═══════════ 루틴 템플릿 ═══════════ */
@@ -1767,7 +1786,7 @@
   var FOCUS_MIN = 5;            /* −5분 반복으로 내려갈 수 있는 최소 시간 */
   var FOCUS_MAX = 600;          /* 할 일 설정 시간과 같은 상한 */
   var DEFAULT_FOCUS_MIN = 25;   /* 할 일에 시간이 없을 때 쓰는 기본값 */
-  var focus = { min:25, minItem:'', itemId:'', state:'idle', endAt:0, remainMs:0, overtimeAlerted:false };
+  var focus = { min:25, minItem:'', itemId:'', state:'idle', endAt:0, remainMs:0, overtimeAlerted:false, sessId:'', sessDate:'' };
 
   function saveFocus(){
     lsSet(FOCUS + 'min', focus.min);
@@ -1777,6 +1796,8 @@
     lsSet(FOCUS + 'endAt', focus.endAt || 0);
     lsSet(FOCUS + 'remain', focus.remainMs || 0);
     lsSet(FOCUS + 'overAlert', focus.overtimeAlerted ? '1' : '0');
+    lsSet(FOCUS + 'sessId', focus.sessId || '');
+    lsSet(FOCUS + 'sessDate', focus.sessDate || '');
   }
   function loadFocus(){
     var m = parseInt(lsGet(FOCUS + 'min'), 10);
@@ -1787,6 +1808,8 @@
     focus.endAt = Number(lsGet(FOCUS + 'endAt')) || 0;
     focus.remainMs = Number(lsGet(FOCUS + 'remain')) || 0;
     focus.overtimeAlerted = lsGet(FOCUS + 'overAlert') === '1';
+    focus.sessId = lsGet(FOCUS + 'sessId') || '';
+    focus.sessDate = lsGet(FOCUS + 'sessDate') || '';
     /* 대기 중이면 타이머 시간이 지금 할 일의 설정 시간과 맞는지 본다 (수동으로 바꾼 시간은 그 할 일에 한해 지킨다) */
     if (focus.state === 'idle'){
       var ci = currentItem();
@@ -1889,6 +1912,50 @@
     if (h) return '+' + pad2(h) + ':' + pad2(m) + ':' + pad2(s);
     return '+' + pad2(m) + ':' + pad2(s);
   }
+  /* ═══════════ 진행(일시정지) 세션 ═══════════ */
+  /* 지금 타이머 흐름에서 집중한 시간(초) — 계획 시간을 넘긴 초과 포함, 최대 12시간 */
+  function focusElapsedSec(){
+    var total = timerTotalMs();
+    var el = Math.max(0, Math.round((total - rawRemainMs()) / 1000));
+    return Math.min(el, Math.round((total + OVERTIME_MAX_MS) / 1000));
+  }
+  function sessFields(it){
+    return {
+      item: it ? it.id : '', title: it ? it.title : '집중',
+      cat: it ? it.cat : '공부', sub: it ? it.sub : ''
+    };
+  }
+  /* 일시정지: 이 흐름의 세션 한 건을 만들거나 갱신한다 — 완료 체크는 건드리지 않고, 세션이 겹쳐 쌓이지 않는다 */
+  function holdSession(){
+    var sec = focusElapsedSec();
+    if (sec < 1) return;
+    var now = Date.now();
+    var f = sessFields(currentItem());
+    if (hasSession(focus.sessDate, focus.sessId)){
+      var cur = Number(lsGet(dk(focus.sessDate) + 's.' + focus.sessId + '.sec')) || 0;
+      updateSession(focus.sessDate, focus.sessId, {
+        e: now, sec: Math.max(cur, sec), item: f.item, title: f.title, cat: f.cat, sub: f.sub, st: 'p'
+      });
+    } else {
+      focus.sessDate = dateKey(new Date(now));
+      var begin = now - sec * 1000;
+      /* 웹 버전 addSession 과 같은 결정적 id 규칙(시작 시각+길이)을 써서 클라우드 동기화에서도 한 건으로 합쳐진다 */
+      focus.sessId = 'x' + begin.toString(36) + '-' + sec.toString(36);
+      addSession(focus.sessDate, {
+        id: focus.sessId, b: begin, e: now, sec: sec,
+        item: f.item, title: f.title, cat: f.cat, sub: f.sub, st: 'p'
+      });
+    }
+    saveFocus();
+    if (state.tab === 'sum') renderSummary();
+  }
+  function clearSessionSlots(){ focus.sessId = ''; focus.sessDate = ''; }
+  function fmtDur(sec){
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    if (sec < 60) return sec + '초';
+    return fmtMin(sec / 60);
+  }
+
   function paintTimer(){
     var raw = rawRemainMs();
     var total = timerTotalMs();
@@ -1959,6 +2026,7 @@
       /* 일시정지해도 초과 시간(음수)을 그대로 보존한다 */
       focus.remainMs = focus.endAt - Date.now();
       focus.state = 'pause';
+      holdSession();   /* 요약 > 세션에 진행 세션으로 남긴다 · 완료 체크는 그대로 둔다 */
       saveFocus(); paintTimer();
       return;
     }
@@ -1973,6 +2041,8 @@
   }
   function resetTimer(){
     focus.state = 'idle'; focus.endAt = 0; focus.remainMs = 0; focus.overtimeAlerted = false;
+    /* 일시정지 세션은 기록으로 남기고, 다음 시작은 새 세션으로 잡는다 */
+    clearSessionSlots();
     saveFocus(); paintTimer(); renderTodo();
     toast('타이머를 초기화했어요');
   }
@@ -1980,11 +2050,18 @@
     var it = currentItem();
     var total = timerTotalMs();
     /* 계획 시간 + 초과 시간 전체를 기록한다 (초과는 최대 12시간까지만) */
-    var elapsed = Math.max(0, Math.round((total - rawRemainMs()) / 1000));
-    elapsed = Math.min(elapsed, Math.round((total + OVERTIME_MAX_MS) / 1000));
+    var elapsed = focusElapsedSec();
     var overSec = Math.max(0, elapsed - Math.round(total / 1000));
-    if (elapsed >= 30){
-      recordSession(elapsed, Date.now() - elapsed * 1000, Date.now());
+    var now = Date.now();
+    if (hasSession(focus.sessDate, focus.sessId)){
+      /* 일시정지로 남겨 둔 진행 세션을 완료 세션으로 확정한다 — 새로 추가하지 않아 이중 합산이 없다 */
+      var f = sessFields(it);
+      var cur = Number(lsGet(dk(focus.sessDate) + 's.' + focus.sessId + '.sec')) || 0;
+      updateSession(focus.sessDate, focus.sessId, {
+        e: now, sec: Math.max(cur, elapsed), item: f.item, title: f.title, cat: f.cat, sub: f.sub, st: 'd'
+      });
+    } else if (elapsed >= 30){
+      recordSession(elapsed, now - elapsed * 1000, now);
     }
     if (it){
       it.done = true;
@@ -1992,6 +2069,7 @@
       reload();
     }
     focus.state = 'idle'; focus.endAt = 0; focus.remainMs = 0; focus.overtimeAlerted = false;
+    clearSessionSlots();
     saveFocus();
     renderMain(); renderTodo(); renderTimerStatic();
     var note = elapsed >= 30 ? ' · ' + Math.round(elapsed / 60) + '분 기록' : '';
@@ -2010,7 +2088,8 @@
       item: it ? it.id : '',
       title: it ? it.title : '집중',
       cat: it ? it.cat : '공부',
-      sub: it ? it.sub : ''
+      sub: it ? it.sub : '',
+      st: 'd'
     });
     if (state.tab === 'sum') renderSummary();
   }
@@ -2118,7 +2197,10 @@
     var sec = 0;
     sessions.forEach(function(s){ sec += s.sec; });
 
-    var basis = sessions.length ? '집중 타이머 기록 기준' : '계획 기준 · 타이머를 쓰면 실제 시간으로 바뀌어요';
+    var hasHold = sessions.some(function(s){ return s.st !== 'd'; });
+    var basis = sessions.length
+      ? ('집중 타이머 기록 기준' + (hasHold ? ' · 일시정지 세션 포함' : ''))
+      : '계획 기준 · 타이머를 쓰면 실제 시간으로 바뀌어요';
     $('sumBasis').textContent = basis;
     $('sumTime').textContent = sessions.length ? fmtMin(sec / 60) : fmtMin(planned);
     $('sumDone').textContent = doneCount + '개';
@@ -2168,14 +2250,26 @@
       sl.appendChild(makeEmpty('아직 세션이 없어요. 집중 타이머로 공부하면 여기에 쌓여요.'));
     } else {
       sessions.slice().reverse().forEach(function(s){
-        var row = document.createElement('div'); row.className = 'sess';
+        /* 지금 타이머 흐름의 세션이면 도는 중인 시간까지 보여 준다 */
+        var live = !!(focus.sessId && focus.sessDate === s.date && s.id === focus.sessId);
+        var running = live && focus.state === 'run';
+        var held = !running && s.st !== 'd';
+        var row = document.createElement('div'); row.className = 'sess' + (held ? ' hold' : '');
         var dot = document.createElement('span'); dot.className = 'catdot'; dot.style.background = catColor(s.cat);
         var tm = document.createElement('span'); tm.className = 'tm';
         var multi = state.range !== 'day';
         tm.textContent = (multi ? shortMd(s.date) + ' ' : '') + clock(s.b) + '~' + clock(s.e);
         var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = s.title || '집중';
-        var du = document.createElement('span'); du.className = 'du'; du.textContent = Math.round(s.sec / 60) + '분';
-        row.appendChild(dot); row.appendChild(tm); row.appendChild(nm); row.appendChild(du);
+        row.appendChild(dot); row.appendChild(tm); row.appendChild(nm);
+        if (running || held){
+          var stc = document.createElement('span');
+          stc.className = 'st' + (running ? ' run' : '');
+          stc.textContent = running ? '진행 중' : '일시정지';
+          row.appendChild(stc);
+        }
+        var du = document.createElement('span'); du.className = 'du';
+        du.textContent = fmtDur(running ? Math.max(s.sec, focusElapsedSec()) : s.sec);
+        row.appendChild(du);
         sl.appendChild(row);
       });
     }
@@ -2191,16 +2285,16 @@
   $('nextRange').addEventListener('click', function(){ shiftRange(1); });
 
   function csvDownload(){
-    var dates = rangeDates(), rows = [['날짜','시작','종료','할 일','카테고리','과목','분']];
+    var dates = rangeDates(), rows = [['날짜','시작','종료','할 일','카테고리','과목','분','상태']];
     dates.forEach(function(d){
       sessionsOf(d).forEach(function(s){
-        rows.push([d, clock(s.b), clock(s.e), s.title, s.cat, s.sub || '', String(Math.round(s.sec / 60))]);
+        rows.push([d, clock(s.b), clock(s.e), s.title, s.cat, s.sub || '', String(Math.round(s.sec / 60)), (s.st === 'd' ? '완료' : '일시정지')]);
       });
     });
     if (rows.length === 1){
       dates.forEach(function(d){
         itemsOf(d).forEach(function(it){
-          rows.push([d, '', '', it.title, it.cat, it.sub || '', String(it.min)]);
+          rows.push([d, '', '', it.title, it.cat, it.sub || '', String(it.min), '계획']);
         });
       });
     }
