@@ -473,6 +473,8 @@
   .goal.ok{background:var(--green-soft);border-color:var(--green-line)}
   .goal.ok .gt,.goal.ok .gn{color:var(--green)}
   .card .goal{margin-top:calc(12px * var(--s))}
+  .reqline{margin-top:calc(9px * var(--s));font-size:calc(11.5px * var(--s));font-weight:750;color:var(--sub);letter-spacing:-.01em}
+  .reqline b{color:var(--green)}
 
   .nowbar{
     display:flex;align-items:center;gap:calc(10px * var(--s));width:100%;text-align:left;
@@ -588,6 +590,7 @@
             <div><span class="k">전체 할 일</span><b id="mainTotal">0분</b></div>
             <div><span class="k">남은 할 일</span><b id="mainLeft">0분</b></div>
           </div>
+          <div class="reqline" id="mainReq" hidden></div>
           <div class="progline"><b id="mainDone">0/0 완료</b><span id="mainPctTxt">달성률 0%</span></div>
           <div class="bar"><i id="mainBar"></i></div>
           <p class="eta" id="mainEta">할 일을 추가해 보세요</p>
@@ -1711,6 +1714,19 @@
     $('mainPctTxt').textContent = '달성률 ' + t.pct + '%';
     $('mainBar').style.width = t.pct + '%';
     $('miniN').textContent = t.total + '개';
+
+    /* 필수·선택 시간을 나눠 보여 준다 (전체 시간이 하루 종일처럼 보이지 않게) */
+    var reqMin = 0, optMin = 0;
+    for (var ri = 0; ri < state.items.length; ri++){
+      if (kindOf(state.items[ri]) === '1') reqMin += state.items[ri].min; else optMin += state.items[ri].min;
+    }
+    var reqEl = $('mainReq');
+    if (reqEl){
+      if (reqMin || optMin){
+        reqEl.hidden = false;
+        reqEl.innerHTML = '필수 <b>' + fmtMin(reqMin) + '</b>' + (optMin ? ' · 선택 ' + fmtMin(optMin) : '');
+      } else { reqEl.hidden = true; reqEl.innerHTML = ''; }
+    }
 
     var eta = $('mainEta');
     if (!t.total){
