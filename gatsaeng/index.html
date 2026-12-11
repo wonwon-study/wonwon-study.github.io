@@ -545,6 +545,99 @@
     .acts .del2{font-size:calc(16px * var(--s))}
   }
 
+  /* ═══ 3·7·21 습관 ═══ */
+  .hab-grid{display:flex;flex-direction:column;gap:calc(12px * var(--s))}
+  .hab-left{display:flex;flex-direction:column;gap:calc(12px * var(--s));min-width:0}
+  .hab-intro .cardhead h2{letter-spacing:-.03em}
+  .hab-steps{display:flex;gap:calc(6px * var(--s));margin-top:calc(12px * var(--s))}
+  .hstep{flex:1 1 0;min-width:0;padding:calc(9px * var(--s)) calc(9px * var(--s)) calc(10px * var(--s));border-radius:calc(13px * var(--s));background:var(--card2);border:1.5px solid var(--line)}
+  .hstep .sn{display:block;font-size:calc(9.5px * var(--s));font-weight:800;color:var(--faint);letter-spacing:.02em}
+  .hstep .sv{display:block;margin-top:1px;font-size:calc(15px * var(--s));font-weight:850;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .hstep .sd{display:block;margin-top:2px;font-size:calc(10px * var(--s));font-weight:700;color:var(--sub);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hstep.s1{background:var(--blue-soft);border-color:transparent}
+  .hstep.s1 .sv{color:var(--blue)}
+  .hstep.s2{background:var(--amber-soft);border-color:transparent}
+  .hstep.s2 .sv{color:var(--amber)}
+  .hstep.s3{background:var(--purple-soft);border-color:transparent}
+  .hstep.s3 .sv{color:var(--purple)}
+  .hceleb{margin-top:calc(10px * var(--s));padding:calc(11px * var(--s)) calc(13px * var(--s));border-radius:calc(13px * var(--s));background:linear-gradient(100deg,var(--amber-soft),var(--purple-soft));border:1.5px solid var(--amber);font-size:calc(12.5px * var(--s));font-weight:700;line-height:1.55;color:var(--ink2);animation:celeb .5s cubic-bezier(.2,.8,.2,1)}
+  .hceleb b{color:var(--ink)}
+  @keyframes celeb{0%{transform:scale(.95);opacity:0}60%{transform:scale(1.015)}100%{transform:scale(1);opacity:1}}
+
+  .hablist{display:flex;flex-direction:column;gap:calc(11px * var(--s))}
+  .hcard{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:calc(15px * var(--s))}
+  .hcard::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--line)}
+  .hcard.s1::before{background:var(--blue)}
+  .hcard.s2::before{background:var(--amber)}
+  .hcard.s3::before{background:var(--purple)}
+  .hcard.s4::before{background:linear-gradient(90deg,var(--green-2),var(--amber))}
+  .hcard.done{border-color:var(--green-line);background:linear-gradient(180deg,var(--green-soft),var(--card) 64%)}
+  .hhead{display:flex;align-items:flex-start;gap:calc(4px * var(--s))}
+  .hmain{flex:1 1 auto;min-width:0}
+  .hname{font-size:calc(16px * var(--s));font-weight:850;letter-spacing:-.03em;line-height:1.3;word-break:break-word}
+  .hnote{margin-top:calc(3px * var(--s));font-size:calc(12px * var(--s));font-weight:650;color:var(--sub);line-height:1.45;word-break:break-word}
+  .hbtn{flex:0 0 auto;min-width:calc(30px * var(--s));height:calc(30px * var(--s));padding:0 calc(3px * var(--s));border-radius:calc(9px * var(--s));color:var(--faint);font-size:calc(15px * var(--s));line-height:1;display:grid;place-items:center}
+  .hbtn:active{background:var(--card3)}
+  .hbtn.arm{padding:0 calc(8px * var(--s));background:var(--red-soft);color:var(--red);font-size:calc(11px * var(--s));font-weight:850;white-space:nowrap}
+  .hbadge{display:inline-flex;align-items:center;gap:5px;margin-top:calc(9px * var(--s));padding:calc(3px * var(--s)) calc(9px * var(--s)) calc(4px * var(--s));border-radius:999px;font-size:calc(11px * var(--s));font-weight:800;letter-spacing:-.01em;background:var(--card3);color:var(--sub);white-space:nowrap}
+  .hbadge.s1{background:var(--blue-soft);color:var(--blue)}
+  .hbadge.s2{background:var(--amber-soft);color:var(--amber)}
+  .hbadge.s3{background:var(--purple-soft);color:var(--purple)}
+  .hbadge.s4{background:var(--green);color:#fff}
+  @media (prefers-color-scheme: dark){ .hbadge.s4{color:#07130d} }
+  .hcount{display:flex;align-items:baseline;gap:calc(7px * var(--s));margin-top:calc(8px * var(--s));flex-wrap:wrap}
+  .hcount b{font-size:calc(25px * var(--s));font-weight:850;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+  .hcount .of{font-size:calc(12px * var(--s));font-weight:750;color:var(--sub)}
+  .hcount .hstreak{margin-left:auto;font-size:calc(11px * var(--s));font-weight:800;color:var(--amber);white-space:nowrap}
+  .hcount .hstreak.zero{color:var(--faint)}
+  .hstamps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:calc(5px * var(--s));margin-top:calc(10px * var(--s))}
+  .stamp{position:relative;aspect-ratio:1/1;border-radius:calc(9px * var(--s));background:var(--card2);border:1.5px dashed var(--line);display:grid;place-items:center;font-size:calc(10.5px * var(--s));font-weight:800;color:var(--faint);font-variant-numeric:tabular-nums;line-height:1}
+  .stamp.ms{border-style:solid;border-color:var(--green-line);color:var(--green)}
+  .stamp.on{background:linear-gradient(150deg,var(--green-2),#45c58c);border:1.5px solid transparent;color:#fff;box-shadow:0 4px 9px -8px rgba(15,143,87,.95)}
+  .stamp.ms.on{background:linear-gradient(150deg,var(--green-2),#45c58c);box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--green)}
+  .hstampnote{margin-top:calc(7px * var(--s));font-size:calc(10.5px * var(--s));font-weight:700;color:var(--faint)}
+  .hstampnote i{font-style:normal;color:var(--green)}
+
+  .hrew{margin-top:calc(12px * var(--s));padding-top:calc(10px * var(--s));border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:calc(6px * var(--s))}
+  .rrow2{display:flex;align-items:center;gap:calc(8px * var(--s));padding:calc(8px * var(--s)) calc(9px * var(--s));border-radius:calc(11px * var(--s));background:var(--card2);border:1.5px solid transparent}
+  .rrow2 .rk{flex:0 0 auto;min-width:calc(30px * var(--s));text-align:center;font-size:calc(10.5px * var(--s));font-weight:850;color:var(--sub);font-variant-numeric:tabular-nums}
+  .rbody{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .rbody .rt{font-size:calc(12.5px * var(--s));font-weight:750;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rbody .rt.mut{color:var(--faint);font-weight:650}
+  .rbody .rs{font-size:calc(10.5px * var(--s));font-weight:750;color:var(--faint);letter-spacing:-.01em}
+  .rrow2.locked{opacity:.78}
+  .rrow2.unlocked{border-color:var(--amber);background:linear-gradient(100deg,var(--amber-soft),var(--card2));animation:rglow 1.9s ease-in-out infinite}
+  .rrow2.unlocked .rs{color:var(--amber)}
+  .rrow2.got{background:var(--green-soft);border-color:var(--green-line)}
+  .rrow2.got .rs{color:var(--green)}
+  @keyframes rglow{0%,100%{box-shadow:0 0 0 0 rgba(194,122,16,.0)}50%{box-shadow:0 0 0 3px rgba(194,122,16,.16)}}
+  .rclaim{flex:0 0 auto;height:calc(32px * var(--s));padding:0 calc(11px * var(--s));border-radius:999px;background:var(--amber);color:#fff;font-size:calc(11.5px * var(--s));font-weight:850;white-space:nowrap;letter-spacing:-.01em}
+  .rclaim:active{transform:scale(.97)}
+  @media (prefers-color-scheme: dark){ .rclaim{color:#1b1206} }
+  .rclaim.got{background:transparent;border:1.5px solid var(--green-line);color:var(--green);font-weight:800}
+  .rclaim.set{background:var(--card);border:1.5px dashed var(--amber);color:var(--amber)}
+
+  .hacts{display:flex;gap:calc(7px * var(--s));margin-top:calc(12px * var(--s))}
+  .hcheck{flex:1 1 auto;min-width:0;height:calc(46px * var(--s));border-radius:calc(13px * var(--s));background:var(--green);color:#fff;font-size:calc(14px * var(--s));font-weight:850;letter-spacing:-.02em;white-space:nowrap}
+  .hcheck:active{transform:scale(.995)}
+  .hcheck.off{background:var(--green-soft);color:var(--green);border:1.5px solid var(--green-line)}
+  .hcheck.miss{background:var(--card2);color:var(--ink2);border:1.5px solid var(--line)}
+  @media (prefers-color-scheme: dark){ .hcheck{color:#07130d} .hcheck.off{color:var(--green)} }
+  .hab-empty{padding:calc(26px * var(--s)) calc(14px * var(--s));text-align:center;color:var(--sub);font-size:calc(13px * var(--s));border:1.5px dashed var(--line);border-radius:var(--r);line-height:1.6;background:var(--card)}
+  .hab-empty b{display:block;font-size:calc(15px * var(--s));color:var(--ink);margin-bottom:calc(4px * var(--s))}
+  .hab-empty em{font-style:normal;color:var(--ink);font-weight:800}
+  .hab-tabs-note{margin-top:calc(10px * var(--s));font-size:calc(11px * var(--s));font-weight:700;color:var(--faint)}
+  .tab{min-width:0;white-space:nowrap}
+  @media (max-width:430px){
+    .tab{font-size:calc(12.5px * var(--s));gap:4px;padding:0 2px}
+    .tab .n{font-size:calc(10px * var(--s))}
+  }
+  @media (min-width:820px){
+    .hab-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:calc(16px * var(--s));align-items:start}
+    .hab-grid .addcard{position:sticky;top:calc(84px * var(--s));margin:0}
+    .hstamps{gap:calc(6px * var(--s))}
+  }
+
   @media (prefers-reduced-motion: reduce){ *{animation:none !important;transition:none !important} }
 </style>
 </head>
@@ -570,6 +663,7 @@
       <button class="tab on" id="tab-main" role="tab" aria-selected="true" aria-controls="view-main" data-tab="main">⏱️ 메인</button>
       <button class="tab" id="tab-todo" role="tab" aria-selected="false" aria-controls="view-todo" data-tab="todo">✅ 할일 <span class="n" id="tabTodoN">0</span></button>
       <button class="tab" id="tab-sum" role="tab" aria-selected="false" aria-controls="view-sum" data-tab="sum">📊 요약</button>
+      <button class="tab" id="tab-hab" role="tab" aria-selected="false" aria-controls="view-hab" data-tab="hab">🌱 습관</button>
     </div>
   </nav>
 
@@ -782,6 +876,50 @@
       </section>
     </div>
   </section>
+  <!-- ════════ 습관 ════════ -->
+  <section class="view" id="view-hab" role="tabpanel" aria-labelledby="tab-hab" hidden>
+    <div class="hab-grid">
+      <div class="hab-left">
+        <section class="card hab-intro">
+          <div class="cardhead">
+            <h2>🌱 3·7·21 습관만들기</h2>
+            <span class="pill green" id="habToday">오늘 0/0</span>
+          </div>
+          <div class="hab-steps">
+            <div class="hstep s1"><span class="sn">1단계</span><span class="sv">3일</span><span class="sd">작심삼일 돌파</span></div>
+            <div class="hstep s2"><span class="sn">2단계</span><span class="sv">7일</span><span class="sd">일주일 루틴화</span></div>
+            <div class="hstep s3"><span class="sn">3단계</span><span class="sv">21일</span><span class="sd">습관 완성</span></div>
+          </div>
+          <div id="habCeleb"></div>
+          <p class="hint">하루 한 번 <b>오늘 체크</b>로 도장을 찍어요 · 3일·7일·21일에 닿으면 그 단계 <b>보상</b>이 열려요 · 도장 21칸 중 <i class="hstampnote" style="color:var(--green);font-style:normal">테두리 칸</i>이 3·7·21일이에요</p>
+        </section>
+        <div class="hablist" id="habList"></div>
+      </div>
+
+      <section class="card addcard">
+        <h2 style="font-size:calc(14.5px * var(--s));font-weight:820;letter-spacing:-.025em">습관 추가</h2>
+        <form id="habForm" autocomplete="off">
+          <label class="fld"><span>습관 이름</span>
+            <input id="habName" type="text" maxlength="40" placeholder="예: 아침 스트레칭 10분" enterkeyhint="done">
+          </label>
+          <label class="fld"><span>다짐·메모 <i class="optlabel">· 선택</i></span>
+            <input id="habNote" type="text" maxlength="60" placeholder="예: 일어나자마자 거실에서" enterkeyhint="done">
+          </label>
+          <label class="fld"><span>3일 보상 <i class="optlabel">· 선택</i></span>
+            <input id="habR3" type="text" maxlength="40" placeholder="3일 보상: 아아 한 잔" enterkeyhint="done">
+          </label>
+          <label class="fld"><span>7일 보상 <i class="optlabel">· 선택</i></span>
+            <input id="habR7" type="text" maxlength="40" placeholder="7일 보상: 맛있는 저녁" enterkeyhint="done">
+          </label>
+          <label class="fld"><span>21일 보상 <i class="optlabel">· 선택</i></span>
+            <input id="habR21" type="text" maxlength="40" placeholder="21일 보상: 갖고 싶던 선물" enterkeyhint="done">
+          </label>
+          <button class="submit" type="submit">＋ 습관 추가</button>
+        </form>
+        <p class="hint">보상은 나중에 <b>✏️ 수정</b>에서도 넣을 수 있어요 · 21일을 채우면 🏆 습관 달성!</p>
+      </section>
+    </div>
+  </section>
 </div>
 
 <!-- 할 일 수정 시트 -->
@@ -843,6 +981,33 @@
     <div class="sheetbtns">
       <button type="button" class="ghost2" id="askCancel">취소</button>
       <button type="button" class="primary2" id="askOk">저장</button>
+    </div>
+  </div>
+</div>
+<!-- 습관 수정 시트 -->
+<div class="sheetwrap" id="habSheetWrap" hidden>
+  <div class="scrim" id="habScrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="habSheetTitle">
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="habSheetTitle">습관 수정</h2>
+    <label class="fld"><span>습관 이름</span>
+      <input id="hName" type="text" maxlength="40" placeholder="예: 아침 스트레칭 10분" enterkeyhint="done">
+    </label>
+    <label class="fld"><span>다짐·메모 <i class="optlabel">· 선택</i></span>
+      <input id="hNote" type="text" maxlength="60" placeholder="예: 일어나자마자 거실에서" enterkeyhint="done">
+    </label>
+    <label class="fld"><span>3일 보상 <i class="optlabel">· 선택</i></span>
+      <input id="hR3" type="text" maxlength="40" placeholder="3일 보상: 아아 한 잔" enterkeyhint="done">
+    </label>
+    <label class="fld"><span>7일 보상 <i class="optlabel">· 선택</i></span>
+      <input id="hR7" type="text" maxlength="40" placeholder="7일 보상: 맛있는 저녁" enterkeyhint="done">
+    </label>
+    <label class="fld"><span>21일 보상 <i class="optlabel">· 선택</i></span>
+      <input id="hR21" type="text" maxlength="40" placeholder="21일 보상: 갖고 싶던 선물" enterkeyhint="done">
+    </label>
+    <div class="sheetbtns">
+      <button type="button" class="ghost2" id="habCancel">취소</button>
+      <button type="button" class="primary2" id="habSave">저장</button>
     </div>
   </div>
 </div>
@@ -1003,6 +1168,7 @@
     renderHeader(); renderMain(); renderTodo(); renderSummary(); renderTimerStatic();
     try { applySndPrefs(); } catch(e){}
     if (state.tab === 'sum') renderSummary();
+    try { renderHabits(); } catch(e){}
     return seeded;
   }
 
@@ -1675,13 +1841,14 @@
   /* ═══════════ 탭 ═══════════ */
   function showTab(tab){
     state.tab = tab;
-    ['main','todo','sum'].forEach(function(t){
+    ['main','todo','sum','hab'].forEach(function(t){
       $('view-' + t).hidden = (t !== tab);
       var b = $('tab-' + t);
       b.classList.toggle('on', t === tab);
       b.setAttribute('aria-selected', t === tab ? 'true' : 'false');
     });
     if (tab === 'sum') renderSummary();
+    if (tab === 'hab') renderHabits();
   }
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){
     b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); });
@@ -3434,6 +3601,254 @@
     }
   })();
 
+  /* ═══════════ 3·7·21 습관만들기 ═══════════ */
+  var HAB = ROOT + 'hab.';
+  var HAB_MS = [3, 7, 21];
+  var habDelArm = { id: '', timer: 0 };
+  var habEditId = null;
+  var habCelebTimer = 0;
+
+  /* 저장 키: gr.v1.hab.<hid>.name / .note / .created / .days / .r3 .r7 .r21 / .c3 .c7 .c21 */
+  function habIds(){
+    var keys = lsKeys(), seen = {}, out = [], i, k, rest, dot, id;
+    for (i = 0; i < keys.length; i++){
+      k = keys[i];
+      if (k.indexOf(HAB) !== 0) continue;
+      rest = k.slice(HAB.length);
+      dot = rest.indexOf('.');
+      if (dot < 1) continue;
+      id = rest.slice(0, dot);
+      if (seen[id]) continue;
+      seen[id] = 1; out.push(id);
+    }
+    return out;
+  }
+  function habF(id, f){ return lsGet(HAB + id + '.' + f); }
+  function habStr(id, f){ var v = habF(id, f); return v == null ? '' : String(v); }
+  function habDays(id){
+    var a, out = [], i;
+    try { a = JSON.parse(habF(id, 'days') || '[]'); } catch(e){ return []; }
+    if (!Array.isArray(a)) return [];
+    for (i = 0; i < a.length; i++){ if (/^\d{4}-\d{2}-\d{2}$/.test(String(a[i]))) out.push(String(a[i])); }
+    return out;
+  }
+  function habPutDays(id, arr){
+    var seen = {}, out = [], i;
+    for (i = 0; i < arr.length; i++){ if (!seen[arr[i]]){ seen[arr[i]] = 1; out.push(arr[i]); } }
+    out.sort();
+    lsSet(HAB + id + '.days', JSON.stringify(out));
+  }
+  function habPutOrDel(id, f, v){
+    if (v) lsSet(HAB + id + '.' + f, v); else lsDel(HAB + id + '.' + f);
+  }
+  function habAll(){
+    var ids = habIds(), out = [], i, id;
+    for (i = 0; i < ids.length; i++){
+      id = ids[i];
+      out.push({ id: id, name: habStr(id, 'name') || '이름 없는 습관', note: habStr(id, 'note'), created: habStr(id, 'created'), days: habDays(id) });
+    }
+    out.sort(function(a, b){ return String(a.created).localeCompare(String(b.created)) || String(a.id).localeCompare(String(b.id)); });
+    return out;
+  }
+  function habStreak(days){
+    var set = {}, i, d = new Date(), n = 0;
+    for (i = 0; i < days.length; i++) set[days[i]] = 1;
+    if (!set[dateKey(d)]) d = addDays(d, -1);
+    while (set[dateKey(d)]){ n++; d = addDays(d, -1); }
+    return n;
+  }
+  function habNewId(){ return 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function habStage(count){
+    if (count >= 21) return { cls: 's4', label: '🏆 21일 습관 달성!' };
+    if (count >= 7) return { cls: 's3', label: '3단계 · 21일 완성' };
+    if (count >= 3) return { cls: 's2', label: '2단계 · 7일 도전' };
+    return { cls: 's1', label: '1단계 · 3일 도전' };
+  }
+  function habCelebrate(html){
+    var el = $('habCeleb');
+    if (!el) return;
+    el.innerHTML = '<div class="hceleb">' + html + '</div>';
+    clearTimeout(habCelebTimer);
+    habCelebTimer = setTimeout(function(){ el.innerHTML = ''; }, 9000);
+  }
+
+  function habCardHtml(h, today){
+    var count = h.days.length, checked = h.days.indexOf(today) >= 0;
+    var st = habStage(count), streak = habStreak(h.days);
+    var armed = habDelArm.id === h.id, i, j, m, text, got, unlocked, cls, status, btn;
+    var s = '<section class="hcard ' + st.cls + (count >= 21 ? ' done' : '') + '">';
+    s += '<div class="hhead"><div class="hmain"><div class="hname">' + escHtml(h.name) + '</div>';
+    if (h.note) s += '<div class="hnote">' + escHtml(h.note) + '</div>';
+    s += '</div>';
+    s += '<button class="hbtn" type="button" data-hact="edit" data-id="' + escHtml(h.id) + '" aria-label="습관 수정">✏️</button>';
+    s += '<button class="hbtn' + (armed ? ' arm' : '') + '" type="button" data-hact="del" data-id="' + escHtml(h.id) + '" aria-label="습관 삭제">' + (armed ? '삭제?' : '🗑') + '</button>';
+    s += '</div>';
+    s += '<span class="hbadge ' + st.cls + '">' + st.label + '</span>';
+    s += '<div class="hcount"><b>' + count + '</b><span class="of">/ 21일</span><span class="hstreak' + (streak ? '' : ' zero') + '">' + (streak ? '🔥 연속 ' + streak + '일' : '오늘부터 시작') + '</span></div>';
+    s += '<div class="hstamps" role="list" aria-label="21일 도장">';
+    for (i = 1; i <= 21; i++){
+      unlocked = count >= i;
+      s += '<div class="stamp' + (unlocked ? ' on' : '') + (HAB_MS.indexOf(i) >= 0 ? ' ms' : '') + '" role="listitem" aria-label="' + i + '일' + (unlocked ? ' 완료' : ' 빈칸') + '">' + (unlocked ? '✓' : i) + '</div>';
+    }
+    s += '</div>';
+    s += '<div class="hrew">';
+    for (j = 0; j < HAB_MS.length; j++){
+      m = HAB_MS[j];
+      text = habStr(h.id, 'r' + m);
+      got = habStr(h.id, 'c' + m) === '1';
+      unlocked = count >= m;
+      cls = got ? 'got' : (unlocked ? 'unlocked' : 'locked');
+      status = got ? '✅ 수령 완료' : (unlocked ? (text ? '🔓 해금됨' : '🔓 해금됨 · 보상 문구를 넣어 보세요') : '🔒 D-' + (m - count) + ' 남음');
+      btn = '';
+      if (got){
+        btn = '<button class="rclaim got" type="button" data-hact="claim" data-id="' + escHtml(h.id) + '" data-m="' + m + '" data-got="1">수령 취소</button>';
+      } else if (unlocked && text){
+        btn = '<button class="rclaim" type="button" data-hact="claim" data-id="' + escHtml(h.id) + '" data-m="' + m + '" data-got="0">🎁 보상 받기</button>';
+      } else if (unlocked){
+        btn = '<button class="rclaim set" type="button" data-hact="setrew" data-id="' + escHtml(h.id) + '" data-m="' + m + '">＋ 보상 넣기</button>';
+      }
+      s += '<div class="rrow2 ' + cls + '"><span class="rk">' + m + '일</span>'
+        + '<span class="rbody"><span class="rt' + (text ? '' : ' mut') + '">' + escHtml(text || '보상 문구를 정해 보세요') + '</span>'
+        + '<span class="rs">' + status + '</span></span>' + btn + '</div>';
+    }
+    s += '</div>';
+    s += '<div class="hacts"><button class="hcheck' + (checked ? ' off' : '') + '" type="button" data-hact="toggle" data-id="' + escHtml(h.id) + '">' + (checked ? '✓ 오늘 완료 취소' : '🌱 오늘 체크') + '</button></div>';
+    s += '</section>';
+    return s;
+  }
+
+  function renderHabits(){
+    var box = $('habList');
+    if (!box) return;
+    var list = habAll(), today = dateKey(), todayDone = 0, full = 0, i, html = '';
+    for (i = 0; i < list.length; i++){
+      if (list[i].days.indexOf(today) >= 0) todayDone++;
+      if (list[i].days.length >= 21) full++;
+    }
+    var pill = $('habToday');
+    if (pill) pill.textContent = list.length ? ('오늘 ' + todayDone + '/' + list.length + (full ? ' · 완성 ' + full : '')) : '습관 0개';
+    if (!list.length){
+      box.innerHTML = '<div class="hab-empty"><b>아직 습관이 없어요</b><em>습관 추가</em>에서 첫 습관을 정해 보세요 · 3일부터 시작이에요</div>';
+      return;
+    }
+    for (i = 0; i < list.length; i++) html += habCardHtml(list[i], today);
+    box.innerHTML = html;
+  }
+
+  function habToggle(id){
+    var days = habDays(id), today = dateKey(), at = days.indexOf(today);
+    var before = days.length, after, j, m, text, name;
+    if (at >= 0) days.splice(at, 1); else days.push(today);
+    habPutDays(id, days);
+    renderHabits();
+    after = days.length;
+    name = habStr(id, 'name') || '습관';
+    if (at >= 0){ toast('오늘 체크를 취소했어요 · ' + after + '일 누적'); return; }
+    for (j = 0; j < HAB_MS.length; j++){
+      m = HAB_MS[j];
+      if (before < m && after >= m){
+        text = habStr(id, 'r' + m);
+        habCelebrate('🎉 <b>' + escHtml(name) + '</b> ' + m + '일 달성! ' + (text ? '보상이 열렸어요 · ' + escHtml(text) : '이 단계 보상을 정해 두면 더 재미있어요'));
+        toast('🎉 ' + m + '일 달성!' + (text ? ' 보상 해금 · ' + text : ' 보상이 열렸어요'));
+        return;
+      }
+    }
+    toast('오늘 체크! ' + after + '일 누적' + (after >= 21 ? ' · 습관 완성 🏆' : ''));
+  }
+
+  function habClaim(id, m, got){
+    if (got) lsDel(HAB + id + '.c' + m); else lsSet(HAB + id + '.c' + m, '1');
+    renderHabits();
+    var text = habStr(id, 'r' + m);
+    toast(got ? (m + '일 보상 수령 표시를 풀었어요') : ('🎁 ' + m + '일 보상 받았어요' + (text ? ' · ' + text : '')));
+  }
+
+  function habAskDelete(id){
+    if (habDelArm.id === id){ habDelete(id); return; }
+    habDelArm.id = id;
+    clearTimeout(habDelArm.timer);
+    habDelArm.timer = setTimeout(function(){ habDelArm.id = ''; renderHabits(); }, 4000);
+    renderHabits();
+    toast('한 번 더 누르면 습관을 지워요 (도장 기록도 함께 사라져요)');
+  }
+  function habDelete(id){
+    var name = habStr(id, 'name') || '습관', keys = lsKeys(), i, pre = HAB + id + '.';
+    for (i = 0; i < keys.length; i++){ if (keys[i].indexOf(pre) === 0) lsDel(keys[i]); }
+    habDelArm.id = ''; clearTimeout(habDelArm.timer);
+    renderHabits();
+    toast('습관을 지웠어요: ' + name);
+  }
+
+  function habOpenSheet(id, focusKey){
+    if (!id) return;
+    habEditId = id;
+    $('hName').value = habStr(id, 'name');
+    $('hNote').value = habStr(id, 'note');
+    $('hR3').value = habStr(id, 'r3');
+    $('hR7').value = habStr(id, 'r7');
+    $('hR21').value = habStr(id, 'r21');
+    $('hName').style.borderColor = '';
+    $('habSheetWrap').hidden = false;
+    document.body.style.overflow = 'hidden';
+    var fid = focusKey === 'r3' ? 'hR3' : focusKey === 'r7' ? 'hR7' : focusKey === 'r21' ? 'hR21' : 'hName';
+    setTimeout(function(){ try { $(fid).focus(); } catch(e){} }, 140);
+  }
+  function habCloseSheet(){
+    $('habSheetWrap').hidden = true;
+    document.body.style.overflow = '';
+    habEditId = null;
+  }
+  function habSaveSheet(){
+    if (!habEditId) return;
+    var name = $('hName').value.trim();
+    if (!name){ $('hName').style.borderColor = 'var(--red)'; $('hName').focus(); toast('습관 이름을 적어 주세요'); return; }
+    habPutOrDel(habEditId, 'name', name);
+    habPutOrDel(habEditId, 'note', $('hNote').value.trim());
+    habPutOrDel(habEditId, 'r3', $('hR3').value.trim());
+    habPutOrDel(habEditId, 'r7', $('hR7').value.trim());
+    habPutOrDel(habEditId, 'r21', $('hR21').value.trim());
+    renderHabits();
+    habCloseSheet();
+    toast('습관을 저장했어요: ' + name);
+  }
+
+  function initHabits(){
+    var box = $('habList');
+    if (box) box.addEventListener('click', function(e){
+      var t = e.target, b = (t && t.closest) ? t.closest('[data-hact]') : null;
+      if (!b) return;
+      var id = b.getAttribute('data-id') || '', act = b.getAttribute('data-hact');
+      if (act === 'toggle') habToggle(id);
+      else if (act === 'edit') habOpenSheet(id, '');
+      else if (act === 'del') habAskDelete(id);
+      else if (act === 'claim') habClaim(id, Number(b.getAttribute('data-m')), b.getAttribute('data-got') === '1');
+      else if (act === 'setrew') habOpenSheet(id, 'r' + b.getAttribute('data-m'));
+    });
+    var form = $('habForm');
+    if (form) form.addEventListener('submit', function(e){
+      e.preventDefault();
+      var name = $('habName').value.trim();
+      if (!name){ $('habName').style.borderColor = 'var(--red)'; $('habName').focus(); toast('습관 이름을 적어 주세요'); return; }
+      var id = habNewId();
+      lsSet(HAB + id + '.name', name);
+      lsSet(HAB + id + '.created', new Date().toISOString());
+      lsSet(HAB + id + '.days', '[]');
+      habPutOrDel(id, 'note', $('habNote').value.trim());
+      habPutOrDel(id, 'r3', $('habR3').value.trim());
+      habPutOrDel(id, 'r7', $('habR7').value.trim());
+      habPutOrDel(id, 'r21', $('habR21').value.trim());
+      form.reset();
+      $('habName').style.borderColor = '';
+      renderHabits();
+      toast('습관을 추가했어요: ' + name + ' · 오늘 체크로 첫 도장을 찍어요');
+    });
+    if ($('habName')) $('habName').addEventListener('input', function(){ this.style.borderColor = ''; });
+    if ($('habCancel')) $('habCancel').addEventListener('click', habCloseSheet);
+    if ($('habScrim')) $('habScrim').addEventListener('click', habCloseSheet);
+    if ($('habSave')) $('habSave').addEventListener('click', habSaveSheet);
+    renderHabits();
+  }
+
   /* ═══════════ 시작 · 날짜 넘김 ═══════════ */
   function boot(){
     state.date = dateKey();
@@ -3446,6 +3861,7 @@
     renderMain();
     renderTodo();
     renderSummary();
+    initHabits();
     showTab('main');
     if (focus.state === 'run') paintTimer();
   }
@@ -3458,6 +3874,7 @@
       reload();
       renderHeader(); renderMain(); renderTodo();
       if (state.tab === 'sum') renderSummary();
+      if (state.tab === 'hab') renderHabits();
     }
   }
   setInterval(checkRollover, 20000);
